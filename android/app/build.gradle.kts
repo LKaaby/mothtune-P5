@@ -13,7 +13,8 @@ android {
     namespace = "io.github.medinstead.mothtune"
     compileSdk { version = release(37) }
     defaultConfig {
-        applicationId = "io.github.medinstead.mothtune"
+        // its own id, so that this fork installs next to the original app
+        applicationId = "io.github.lkaaby.mothtune"
         minSdk = 30
         targetSdk = 36
         versionCode = 4

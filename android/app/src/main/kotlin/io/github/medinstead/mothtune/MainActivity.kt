@@ -91,7 +91,7 @@ private fun Ui(addFolder: () -> Unit) {
     var art by remember { mutableStateOf<Art.Picture?>(null) }
     LaunchedEffect(id) { art = if (id != 0L) Art.load(id, "bg") else null }
     val own = Prefs.accent
-    val accent by animateColorAsState(if (own != 0) Color(own) else readable(art?.accent?.let(::Color) ?: Amber), smooth(700), label = "accent")
+    val accent by animateColorAsState(if (redline) Yellow else if (own != 0) Color(own) else readable(art?.accent?.let(::Color) ?: Amber), smooth(700), label = "accent")
 
     MaterialTheme(darkColorScheme(primary = accent, onPrimary = Color.Black, secondaryContainer = Color(0x38FFFFFF), surface = Back, background = Back)) {
         CompositionLocalProvider(LocalAccent provides accent, LocalContentColor provides Fg) {
@@ -115,15 +115,20 @@ private fun Ui(addFolder: () -> Unit) {
             }
             LaunchedEffect(Nav.panel) { Nav.panel?.let { Nav.panel = null; scope.launch { show(it) } } }
 
-            Box(Modifier.fillMaxSize().background(Back)) {
-                Backdrop(art)
+            val bar = WindowInsets.navigationBars
+            Box(Modifier.fillMaxSize().background(if (redline) Ink else Back).drawBehind {
+                // the player is a red page that comes in with the swipe, up to behind the status bar
+                val i = panels.indexOf(Panel.PLAYING)
+                if (redline && i >= 0) drawRect(Red, Offset((i - pager.currentPage - pager.currentPageOffsetFraction) * size.width, 0f), Size(size.width, size.height - bar.getBottom(this)))
+            }) {
+                if (!redline) Backdrop(art)
                 Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         HorizontalPager(pager, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top, userScrollEnabled = Prefs.swipePanels, key = { panels[it] }) { i ->
                             CompositionLocalProvider(LocalActive provides (i == pager.currentPage && !Nav.recap)) {
                                 when (panels[i]) {
                                     Panel.QUEUE -> QueueScreen()
-                                    Panel.PLAYING -> NowPlaying()
+                                    Panel.PLAYING -> CompositionLocalProvider(LocalOnRed provides redline) { NowPlaying() }
                                     Panel.FOLDERS -> FoldersScreen(addFolder)
                                     Panel.PLAYLISTS -> PlaylistsScreen()
                                     Panel.SEARCH -> SearchScreen()
@@ -154,14 +159,15 @@ private fun Ui(addFolder: () -> Unit) {
 @Composable
 private fun PanelBar(panels: List<Panel>, at: () -> Float, here: Panel, go: (Panel) -> Unit) {
     val accent = LocalAccent.current
-    Row(Modifier.fillMaxWidth().background(Color(0x59000000)).drawBehind {
+    Row(Modifier.fillMaxWidth().background(if (redline) Ink else Color(0x59000000)).drawBehind {
         val w = size.width / panels.size
         val pill = Size(minOf(w - 8.dp.toPx(), 52.dp.toPx()), 30.dp.toPx())
-        drawRoundRect(accent.copy(alpha = .2f), Offset(w * (at() + .5f) - pill.width / 2, 5.dp.toPx()), pill, CornerRadius(pill.height / 2))
+        val left = Offset(w * (at() + .5f) - pill.width / 2, 5.dp.toPx())
+        if (redline) drawRect(Red, left, pill) else drawRoundRect(accent.copy(alpha = .2f), left, pill, CornerRadius(pill.height / 2))
     }) {
         panels.forEach { p ->
             val on = p == here
-            val c by animateColorAsState(if (on) accent else Fg2, smooth(220), label = "panel")
+            val c by animateColorAsState(if (on) (if (redline) Color.White else accent) else Fg2, smooth(220), label = "panel")
             val s by animateFloatAsState(if (on) 1.08f else 1f, bouncy(), label = "size")
             Column(
                 Modifier.weight(1f).clickable(null, null, onClickLabel = p.label, role = Role.Tab) { go(p) }.semantics { selected = on; if (!Prefs.labels) contentDescription = p.label }.padding(top = 8.dp, bottom = 7.dp),

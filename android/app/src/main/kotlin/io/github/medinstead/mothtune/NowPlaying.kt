@@ -67,11 +67,12 @@ fun MiniPlayer(open: () -> Unit) {
     val t = Model.tracks[p.track] ?: Model.queue.firstOrNull()?.track ?: return
     val done by livePosition(250)
     val accent = LocalAccent.current
-    Column(Modifier.fillMaxWidth().background(Color(0x59000000)).clickable(onClick = open)) {
+    Column(Modifier.fillMaxWidth().background(if (redline) Ink else Color(0x59000000)).clickable(onClick = open)) {
+        if (redline) StarEdge()
         Row(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             AnimatedContent(t, Modifier.weight(1f), { (slideInVertically(smooth()) { it / 2 } + fadeIn(smooth())) togetherWith (slideOutVertically(smooth()) { -it / 2 } + fadeOut(smooth(160))) }, contentKey = { it.id }, label = "mini") { x ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Cover(x.id, Modifier.size(46.dp).clip(RoundedCornerShape(8.dp)))
+                    Cover(x.id, Modifier.size(46.dp).clip(RoundedCornerShape(if (redline) 0.dp else 8.dp)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Line(x.title, bold = true, slide = true); Line(Place.MINI_SUB.of(x), color = Fg2, size = 13) }
                 }
             }
@@ -82,7 +83,7 @@ fun MiniPlayer(open: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().height(2.dp).drawBehind {
             drawRect(Glass)
-            drawRect(accent, size = Size(size.width * (done / p.duration.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f), size.height))
+            drawRect(if (redline) Red else accent, size = Size(size.width * (done / p.duration.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f), size.height))
         })
     }
 }
@@ -188,7 +189,7 @@ private fun Titles(t: Track) = AnimatedContent(
     contentKey = { it.id }, label = "titles",
 ) { x ->
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Line(Place.PLAYER_TITLE.of(x), size = 22, bold = true, slide = true)
+        if (redline) Tiles(Place.PLAYER_TITLE.of(x), 27, max = 14, slide = true) else Line(Place.PLAYER_TITLE.of(x), size = 22, bold = true, slide = true)
         Place.PLAYER_SUB.of(x).let { if (it.isNotEmpty()) Line(it, color = Fg2, size = 16, slide = true) }
         Place.PLAYER_INFO.of(x).let { if (it.isNotEmpty()) Line(it, Modifier.padding(top = 2.dp), Fg3, 12) }
     }
@@ -205,7 +206,7 @@ private fun Transport() {
         val source = remember { MutableInteractionSource() }
         // round while paused, squarer while playing
         val corner by animateIntAsState(if (p.playing) 34 else 50, bouncy(), label = "corner")
-        Box(Modifier.size(72.dp).press(source, .9f).clip(RoundedCornerShape(corner)).background(accent).clickable(source, ripple()) { PlaybackService.send(c, PlaybackService.TOGGLE) }, Alignment.Center) { PlayIcon(Color.Black, 42.dp) }
+        Box(Modifier.size(72.dp).press(source, .9f).clip(RoundedCornerShape(if (redline) 0 else corner)).background(if (redline) Ink else accent).clickable(source, ripple()) { PlaybackService.send(c, PlaybackService.TOGGLE) }, Alignment.Center) { PlayIcon(if (redline) Color.White else Color.Black, 42.dp) }
         IcButton(R.drawable.ic_next, "Next", size = 40.dp, box = 62.dp) { PlaybackService.send(c, PlaybackService.NEXT) }
         IcButton(if (p.repeat == "track") R.drawable.ic_repeat_one else R.drawable.ic_repeat, "Repeat ${p.repeat}", if (p.repeat == "off") Fg3 else accent) {
             Model.mode("repeat" to when (p.repeat) { "off" -> "queue"; "queue" -> "track"; else -> "off" })
@@ -256,17 +257,22 @@ private fun Stage(t: Track, words: Boolean, modifier: Modifier, hide: () -> Unit
             AnimatedContent(
                 t.id, Modifier.graphicsLayer { translationX = shift.value; rotationZ = shift.value / 90f; scaleX = calm; scaleY = calm },
                 {
+                    // Redline: the new print drops in; its tape follows
+                    if (redline) return@AnimatedContent (slideInVertically(smooth(340)) { -it / 8 } + fadeIn(smooth(200))) togetherWith fadeOut(smooth(160)) using SizeTransform(clip = false)
                     val d = if (forward) 1 else -1
                     (slideInHorizontally(smooth(420)) { d * it } + fadeIn(smooth(300)) + scaleIn(smooth(420), .8f)) togetherWith (slideOutHorizontally(smooth(420)) { -d * it } + fadeOut(smooth(300)) + scaleOut(smooth(420), .8f)) using SizeTransform(clip = false)
                 }, label = "cover",
-            ) { id -> CoverArt(id, Modifier.aspectRatio(1f).clickable(null, null, onClickLabel = Prefs.coverTap.label, onClick = tap)) }
+            ) { id ->
+                val tape = transition.animateFloat({ if (Prefs.motion) tween(180, 320) else snap() }, label = "tape") { if (it == EnterExitState.PreEnter) 0f else 1f }
+                CoverArt(id, Modifier.aspectRatio(1f).clickable(null, null, onClickLabel = Prefs.coverTap.label, onClick = tap)) { tape.value }
+            }
         }
     }
 }
 
 @Composable
-private fun CoverArt(id: Long, modifier: Modifier) = when (Prefs.cover) {
-    CoverStyle.ROUNDED -> Cover(id, modifier.clip(RoundedCornerShape(18.dp)), "full")
+private fun CoverArt(id: Long, modifier: Modifier, tape: () -> Float) = when (Prefs.cover) {
+    CoverStyle.ROUNDED -> if (redline) TapedCover(id, modifier, tape) else Cover(id, modifier.clip(RoundedCornerShape(18.dp)), "full")
     CoverStyle.SQUARE -> Cover(id, modifier, "full")
     CoverStyle.CIRCLE -> Cover(id, modifier.clip(CircleShape), "full")
     CoverStyle.RECORD, CoverStyle.CD -> Disc(id, modifier, Prefs.cover == CoverStyle.RECORD)
@@ -399,7 +405,7 @@ private fun Words(d: JSONObject) {
         }, state, PaddingValues(vertical = 36.dp),
     ) {
         itemsIndexed(lines) { i, (at, s) ->
-            val near by animateFloatAsState(if (!synced || i == now) 1f else if (i < now) .32f else .5f, smooth(300), label = "line")
+            val near by animateFloatAsState(if (!synced || i == now) 1f else if (redline) (if (i < now) .72f else .86f) else if (i < now) .32f else .5f, smooth(300), label = "line")
             val big by animateFloatAsState(if (i == now) 1.06f else 1f, bouncy(), label = "big")
             Text(
                 s.ifEmpty { if (synced) "♪" else " " },
@@ -454,7 +460,7 @@ private fun Seek(duration: Double) {
             val x = size.width * share()
             val y = size.height / 2
             val h = (if (style == SeekStyle.THIN) 2.dp else 5.dp).toPx() * (1 + thick * .6f)
-            val rest = Color(0x2EFFFFFF)
+            val rest = if (redline) Color(0x59000000) else Color(0x2EFFFFFF)
             if (style == SeekStyle.WAVE) {
                 drawLine(rest, Offset(x, y), Offset(size.width, y), h, StrokeCap.Round)
                 val long = 30.dp.toPx()
@@ -469,7 +475,8 @@ private fun Seek(duration: Double) {
                 drawRoundRect(rest, Offset(0f, y - h / 2), Size(size.width, h), CornerRadius(h))
                 drawRoundRect(accent, Offset(0f, y - h / 2), Size(x, h), CornerRadius(h))
             }
-            drawCircle(accent, (if (style == SeekStyle.THIN) 4.dp else 7.dp).toPx() * (1 + thick * .5f), Offset(x, y))
+            if (redline) star(Offset(x, y), (if (style == SeekStyle.THIN) 8.dp else 12.dp).toPx() * (1 + thick * .3f))
+            else drawCircle(accent, (if (style == SeekStyle.THIN) 4.dp else 7.dp).toPx() * (1 + thick * .5f), Offset(x, y))
         }
         Row {
             val pos by remember(total) { derivedStateOf { (held?.let { it * total } ?: live.value).toLong() } }

@@ -199,7 +199,7 @@ fun TrackList(
                 val isNow = if (progress) it.key == current else t.id == playing
                 val dim = if (now >= 0) i < now else it.dim
                 val faded by androidx.compose.animation.core.animateFloatAsState(if (dim || !t.available) .45f else 1f, smooth(), label = "played")
-                val back by animateColorAsState(if (on) LocalAccent.current.copy(alpha = .22f) else if (lifted) Color(0xFF262630) else Color.Transparent, smooth(180), label = "row")
+                val back by animateColorAsState(if (on) LocalAccent.current.copy(alpha = .22f) else if (lifted) Color(0xFF262630) else if (isNow && redline) Red else Color.Transparent, smooth(180), label = "row")
                 Row(
                     Modifier.fillMaxWidth()
                         // the dragged row is placed by hand, everybody else glides out of its way
@@ -217,18 +217,18 @@ fun TrackList(
                 ) {
                     if (move != null) Box(Modifier.width(HANDLE), Alignment.Center) { Ic(R.drawable.ic_drag, "Hold to move ${t.title}", tint = if (lifted) LocalAccent.current else Fg3) }
                     if (Prefs.rowCovers) {
-                        val side = Modifier.size(Prefs.rows.cover.dp).clip(RoundedCornerShape(6.dp))
+                        val side = Modifier.size(Prefs.rows.cover.dp).clip(RoundedCornerShape(if (redline) 0.dp else 6.dp))
                         Box { Cover(t.id, side); if (isNow) Bars(side) }
                         Spacer(Modifier.width(12.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        Line(Place.ROW_TITLE.of(t), color = if (isNow) LocalAccent.current else Fg, bold = isNow, size = if (Prefs.rows == RowSize.LARGE) 17 else 15)
+                        Line(Place.ROW_TITLE.of(t), color = if (isNow && redline) Color.White else if (isNow) LocalAccent.current else Fg, bold = isNow, size = if (Prefs.rows == RowSize.LARGE) 17 else 15)
                         val second = sub.of(t)
-                        if (second.isNotEmpty()) Line(second, color = Fg2, size = if (Prefs.rows == RowSize.SMALL) 12 else 13)
+                        if (second.isNotEmpty()) Line(second, color = if (isNow && redline) Color.White else Fg2, size = if (Prefs.rows == RowSize.SMALL) 12 else 13)
                     }
                     val end = Place.ROW_END.of(t)
-                    if (end.isNotEmpty()) Line(end, Modifier.padding(start = 8.dp).widthIn(max = 110.dp), Fg2, 12)
-                    IcButton(R.drawable.ic_more, "More for ${t.title}", Fg2, box = 44.dp) { menu = listOf(it) }
+                    if (end.isNotEmpty()) Line(end, Modifier.padding(start = 8.dp).widthIn(max = 110.dp), if (isNow && redline) Color.White else Fg2, 12)
+                    IcButton(R.drawable.ic_more, "More for ${t.title}", if (isNow && redline) Color.White else Fg2, box = 44.dp) { menu = listOf(it) }
                 }
             }
             item(key = "end") { Spacer(Modifier.height(12.dp)) }

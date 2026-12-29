@@ -71,6 +71,7 @@ object Prefs {
         Pref(key, o, { s -> Sort.entries.find { it.name == s.substringBefore(' ') }?.let { Order(it, s.endsWith("desc")) } }, { "${it.by.name} ${if (it.desc) "desc" else "asc"}" })
 
     // appearance
+    var style by one("style", AppStyle.REDLINE)
     var ratings by flag("ratings", true)
     var motion by flag("motion", true)
     /** 0: from the cover. */

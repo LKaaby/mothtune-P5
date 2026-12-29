@@ -161,16 +161,21 @@ private val colours = listOf(0xFFF5A524, 0xFFFF6B6B, 0xFFFF7EB6, 0xFFB794F6, 0xF
 
 @Composable
 private fun Look() {
-    Title("Colour")
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Pill("From cover", on = Prefs.accent == 0) { Prefs.accent = 0 }
+    Title("Theme")
+    Pick("Look", Prefs.style, AppStyle.entries, { it.label }) { Prefs.style = it }
+    // Redline brings its own colours
+    if (!redline) {
+        Title("Colour")
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Pill("From cover", on = Prefs.accent == 0) { Prefs.accent = 0 }
+        }
+        FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) {
+            colours.forEach { x -> Box(Modifier.size(42.dp).clip(CircleShape).background(Color(x)).border(3.dp, if (Prefs.accent == x) Color.White else Color.Transparent, CircleShape).clickable(onClickLabel = "Use this colour") { Prefs.accent = x }) }
+        }
+        Title("Background")
+        Pick("Behind everything", Prefs.backdrop, Backdrop.entries, { it.label }) { Prefs.backdrop = it }
+        AnimatedVisibility(Prefs.backdrop == Backdrop.COVER) { Level("Darken the cover", Prefs.dim.toFloat(), 30f..95f, { "${Math.round(it)} %" }) { Prefs.dim = Math.round(it) } }
     }
-    FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(10.dp)) {
-        colours.forEach { x -> Box(Modifier.size(42.dp).clip(CircleShape).background(Color(x)).border(3.dp, if (Prefs.accent == x) Color.White else Color.Transparent, CircleShape).clickable(onClickLabel = "Use this colour") { Prefs.accent = x }) }
-    }
-    Title("Background")
-    Pick("Behind everything", Prefs.backdrop, Backdrop.entries, { it.label }) { Prefs.backdrop = it }
-    AnimatedVisibility(Prefs.backdrop == Backdrop.COVER) { Level("Darken the cover", Prefs.dim.toFloat(), 30f..95f, { "${Math.round(it)} %" }) { Prefs.dim = Math.round(it) } }
     Title("Lists")
     Pick("Size of the rows", Prefs.rows, RowSize.entries, { it.label }) { Prefs.rows = it }
     Toggle("Covers in lists", Prefs.rowCovers) { Prefs.rowCovers = it }
@@ -183,7 +188,7 @@ private fun Look() {
 @Composable
 private fun Player() {
     Title("Cover")
-    Pick("Looks like", Prefs.cover, CoverStyle.entries, { it.label }) { Prefs.cover = it }
+    Pick("Looks like", Prefs.cover, CoverStyle.entries, { if (redline && it == CoverStyle.ROUNDED) "Taped print" else it.label }) { Prefs.cover = it }
     AnimatedVisibility(Prefs.cover == CoverStyle.RECORD || Prefs.cover == CoverStyle.CD) {
         Column {
             Level("Speed", Prefs.rpm.toFloat(), 4f..45f, { "%.0f turns a minute".format(it) }) { Prefs.rpm = Math.round(it) }

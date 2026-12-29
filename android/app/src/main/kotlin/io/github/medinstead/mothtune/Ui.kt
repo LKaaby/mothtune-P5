@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -33,8 +34,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 val Fg = Color(0xF0FFFFFF)
-val Fg2 = Color(0xA8FFFFFF)
-val Fg3 = Color(0x6BFFFFFF)
+val Fg2: Color @Composable @ReadOnlyComposable get() = if (LocalOnRed.current) Color(0xEBFFFFFF) else Color(0xA8FFFFFF)
+val Fg3: Color @Composable @ReadOnlyComposable get() = if (LocalOnRed.current) Color(0xC8FFFFFF) else if (redline) Color(0x8FFFFFFF) else Color(0x6BFFFFFF)
 val Glass = Color(0x14FFFFFF)
 val Back = Color(0xFF0B0B10)
 val Raised = Color(0xFF17171E)
@@ -147,19 +148,20 @@ fun Header(title: String, back: (() -> Unit)? = null, sub: String? = null, actio
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = if (back == null) 16.dp else 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) IcButton(R.drawable.ic_back, "Back", click = back)
         Column(Modifier.weight(1f)) {
-            Line(title, size = 21, bold = true)
+            if (redline) Tiles(title, 28) else Line(title, size = 21, bold = true)
             if (!sub.isNullOrEmpty()) Line(sub, color = Fg2, size = 13)
         }
         actions()
     }
 
 @Composable
-fun Pill(text: String, @DrawableRes icon: Int? = null, on: Boolean = false, modifier: Modifier = Modifier, click: () -> Unit) {
+fun Pill(text: String, @DrawableRes icon: Int? = null, on: Boolean = false, modifier: Modifier = Modifier, main: Boolean = false, click: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val back by animateColorAsState(if (on) LocalAccent.current else Glass, smooth(220), label = "pill")
-    val c by animateColorAsState(if (on) Color.Black else Fg, smooth(220), label = "text")
+    val back by animateColorAsState(if (main && redline) Red else if (on) LocalAccent.current else Glass, smooth(220), label = "pill")
+    val shape = if (redline) RectangleShape else CircleShape
+    val c by animateColorAsState(if (on && !(main && redline)) Color.Black else Fg, smooth(220), label = "text")
     Row(
-        modifier.heightIn(min = 40.dp).press(source, .94f).clip(CircleShape).background(back).clickable(source, ripple(), onClick = click).padding(horizontal = 16.dp),
+        modifier.heightIn(min = 40.dp).press(source, .94f).clip(shape).background(back).clickable(source, ripple(), onClick = click).padding(horizontal = 16.dp),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
         if (icon != null) { Ic(icon, null, tint = c, size = 20.dp); Spacer(Modifier.width(6.dp)) }
@@ -176,7 +178,7 @@ fun Pills(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Uni
 fun Empty(text: String, action: String? = null, click: () -> Unit = {}, second: String? = null, other: () -> Unit = {}) =
     Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
         Text(text, color = Fg2, textAlign = TextAlign.Center)
-        if (action != null) { Spacer(Modifier.height(16.dp)); Pill(action, on = true, click = click) }
+        if (action != null) { Spacer(Modifier.height(16.dp)); Pill(action, on = true, main = true, click = click) }
         if (second != null) { Spacer(Modifier.height(12.dp)); Pill(second, click = other) }
     }
 
@@ -188,7 +190,7 @@ fun OpenRow(@DrawableRes icon: Int, title: String, sub: String, menu: (() -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val side = Prefs.rows.cover.dp
-        if (picture != null && Prefs.rowCovers) picture(Modifier.size(side).clip(RoundedCornerShape(8.dp))) else Box(Modifier.size(side), Alignment.Center) { Ic(icon, null, tint = LocalAccent.current, size = 28.dp) }
+        if (picture != null && Prefs.rowCovers) picture(Modifier.size(side).clip(RoundedCornerShape(if (redline) 0.dp else 8.dp))) else Box(Modifier.size(side), Alignment.Center) { Ic(icon, null, tint = LocalAccent.current, size = 28.dp) }
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) { Line(title); if (sub.isNotEmpty()) Line(sub, color = Fg2, size = 13) }
         if (menu != null) IcButton(R.drawable.ic_more, "More for $title", Fg2, box = 44.dp, click = menu)
     }
@@ -198,7 +200,7 @@ fun Stars(rating: Int, size: Dp = 32.dp, set: (Int) -> Unit) = Row {
     for (i in 1..5) {
         val s by animateFloatAsState(if (i <= rating) 1f else .86f, bouncy(), label = "star")
         Box(Modifier.graphicsLayer { scaleX = s; scaleY = s }) {
-            IcButton(R.drawable.ic_star, "$i stars", if (i <= rating) LocalAccent.current else Color(0x30FFFFFF), size, size + 12.dp) { set(if (i == rating) 0 else i) }
+            IcButton(R.drawable.ic_star, "$i stars", if (i <= rating) LocalAccent.current else if (LocalOnRed.current) Color(0x66000000) else Color(0x30FFFFFF), size, size + 12.dp) { set(if (i == rating) 0 else i) }
         }
     }
 }
@@ -215,7 +217,7 @@ fun Sheet(title: String, close: () -> Unit, sub: String = "", content: @Composab
     // The sheet's own top inset depends on where the sheet is: one as tall as the screen gets taller and
     // shorter by it in turn and never comes to rest. So it ends below the status bar and has none.
     ModalBottomSheet(close, Modifier.statusBarsPadding(), state, containerColor = Raised, contentColor = Fg, contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) }) {
-        CompositionLocalProvider(LocalDismiss provides dismiss) {
+        CompositionLocalProvider(LocalDismiss provides dismiss, LocalOnRed provides false) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
                 Line(title, Modifier.padding(horizontal = 24.dp, vertical = 6.dp), bold = true, size = 18, slide = true)
                 if (sub.isNotEmpty()) Line(sub, Modifier.padding(horizontal = 24.dp), Fg2, 13)
@@ -284,7 +286,7 @@ fun SortButton(o: Order, click: () -> Unit) = IcButton(R.drawable.ic_sort, "Sort
 fun PlayButtons(label: String, tracks: List<Track>) {
     val c = androidx.compose.ui.platform.LocalContext.current
     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
-        Pill("Play all", R.drawable.ic_play, true, Modifier.weight(1f)) { Model.play(c, label, tracks, shuffle = false) }
+        Pill("Play all", R.drawable.ic_play, true, Modifier.weight(1f), main = true) { Model.play(c, label, tracks, shuffle = false) }
         Pill("Shuffle", R.drawable.ic_shuffle, false, Modifier.weight(1f)) { Model.play(c, label, tracks, shuffle = true) }
     }
 }
