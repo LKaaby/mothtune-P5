@@ -4,6 +4,7 @@ import { bridge, call } from '../lib/api';
 import { useStore } from '../lib/store';
 import { Icon } from '../components/Icon';
 import { openMenu, prompt, Segmented, Slider, Toggle } from '../components/ui';
+import { RansomText } from '../theme/redline/RansomText';
 
 type Band = { kind: string; freq: number; gain: number; q: number; enabled: boolean };
 
@@ -119,7 +120,9 @@ export function SoundView() {
     <div className="page sound-page">
       <div className="page-head">
         <div>
-          <h1>Sound</h1>
+          <h1>
+            <RansomText text="Sound" variant="hero" />
+          </h1>
           <p className="muted">Everything here applies instantly while you listen.</p>
         </div>
       </div>

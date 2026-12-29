@@ -12,6 +12,7 @@ import { DRAG_MIME, useLayout } from '../components/TrackView';
 import { PlaylistCover, usePlaylistSummary } from '../components/PlaylistCover';
 import { DisplayModeSwitch } from '../components/DisplayModeSwitch';
 import { editSmartPlaylist } from './SmartEditor';
+import { RansomText } from '../theme/redline/RansomText';
 
 const PL_DRAG = 'application/x-mothtune-playlist';
 
@@ -203,7 +204,9 @@ export function PlaylistsView() {
     >
       <div className="page-head">
         <div className="page-title">
-          <h1>Playlists</h1>
+          <h1>
+            <RansomText text="Playlists" variant="hero" />
+          </h1>
           <p className="muted">
             {plural(playlists.length, 'playlist')}
             {playlists.some((p) => p.kind === 'smart') && ` · ${playlists.filter((p) => p.kind === 'smart').length} smart`}

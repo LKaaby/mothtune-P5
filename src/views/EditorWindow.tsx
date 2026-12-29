@@ -9,6 +9,7 @@ import { Icon } from '../components/Icon';
 import { confirmDialog, openMenu, Segmented } from '../components/ui';
 import { Cover } from '../components/TrackView';
 import { displayMulti, splitTagValues } from '../lib/meta';
+import { RansomText } from '../theme/redline/RansomText';
 
 const SIMPLE = ['TITLE', 'ARTIST', 'ALBUMARTIST', 'ALBUM', 'GENRE', 'DATE', 'TRACKNUMBER', 'DISCNUMBER', 'COMPOSER', 'COMMENT'];
 const LABELS: Record<string, string> = {
@@ -103,7 +104,13 @@ export function EditorWindow() {
           ))}
         </div>
         <div className="grow">
-          <h1>{ids.length === 1 ? tracks[0]?.title || tracks[0]?.filename || 'Edit metadata' : `${ids.length} tracks`}</h1>
+          <h1>
+            <RansomText
+              text={ids.length === 1 ? tracks[0]?.title || tracks[0]?.filename || 'Edit metadata' : `${ids.length} tracks`}
+              variant="hero"
+              maxChars={22}
+            />
+          </h1>
           <p className="muted small ellipsis">{ids.length === 1 ? tracks[0]?.path : 'Fields that differ between tracks are shown as ‹mixed›; leaving them untouched keeps each file’s value.'}</p>
         </div>
         <Segmented

@@ -13,6 +13,22 @@ A local music player for Linux, Windows and Android.
 The audio and library engine is written in Rust (with FFmpeg, TagLib and SQLite).
 The desktop app uses Electron and React, the Android app Kotlin and Compose.
 
+## Redline theme (fork addition)
+
+This fork adds **Redline**, a look for the desktop app with cut-out lettering for
+page titles, a black sidebar with a yellow star-point edge, a red Now Playing panel
+and a taped cover print that drops in when the song changes. It only restyles the
+interface; the Rust engine, library, play counts and settings are unchanged.
+
+- Pick the look under **Settings → Interface → Theme**: *Redline* (default in
+  this fork) or *Mothtune* (the original look). The choice is saved with your UI
+  settings like any other preference.
+- The theme lives in `src/theme/` and is scoped to `html[data-theme="redline"]`;
+  `src/styles.css` is untouched.
+- The moth-mask crest, cut-out lettering and all CSS are original work for this
+  fork. Anton and Archivo Black are bundled locally from Fontsource under the
+  SIL Open Font License. No Atlus / Persona art, fonts or audio are used.
+
 ## Building
 
 See [BUILD.txt](BUILD.txt). Design notes are in [ASSUMPTIONS.txt](ASSUMPTIONS.txt).
@@ -23,3 +39,5 @@ Copyright (C) 2026 MedInstead
 
 Mothtune is free software under the [GNU General Public License, version 3](LICENSE).
 It comes without any warranty.
+
+Modifications in this fork (the Redline theme, 2026) are released under the same license.

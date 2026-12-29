@@ -8,6 +8,7 @@ import { queueMenu, trackMenu } from '../lib/actions';
 import { Cover, DRAG_MIME } from '../components/TrackView';
 import { Icon } from '../components/Icon';
 import { confirmDialog, prompt, Segmented } from '../components/ui';
+import { RansomText } from '../theme/redline/RansomText';
 
 export interface QueueData {
   entries: { id: number; file_id: number; played: boolean; current: boolean }[];
@@ -220,7 +221,9 @@ export function QueueView() {
     >
       <div className="page-head">
         <div>
-          <h1>Queue</h1>
+          <h1>
+            <RansomText text="Queue" variant="hero" />
+          </h1>
           <p className="muted">Play / double-click starts a new queue (the previous one is kept as the Latest session until the next new queue). Play next and Add to queue add to this one.</p>
         </div>
         <div className="head-actions">

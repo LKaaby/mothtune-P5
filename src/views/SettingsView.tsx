@@ -13,6 +13,7 @@ import { controlLabel } from '../components/PlayBar';
 import { LibraryView } from './LibraryView';
 import { resetPlayCounts } from '../lib/actions';
 import { Spectrum } from '../components/Spectrum';
+import { RansomText } from '../theme/redline/RansomText';
 
 const SECTIONS = [
   { id: 'library', label: 'Library', icon: 'folder' },
@@ -42,7 +43,9 @@ export function SettingsView({ section, sub }: { section?: string; sub?: string 
   return (
     <div className="page settings-page">
       <div className="settings-nav">
-        <h1>Settings</h1>
+        <h1>
+          <RansomText text="Settings" variant="hero" />
+        </h1>
         {SECTIONS.map((s) => (
           <div key={s.id} className={'nav-item' + (sec === s.id ? ' active' : '')} onClick={() => setSec(s.id)}>
             <Icon name={s.icon} size={16} />
@@ -338,6 +341,17 @@ function AppearanceSettings() {
       </div>
       <h2>Interface</h2>
       <div className="settings-grid">
+        <div className="row rd-theme-row">
+          <span>Theme</span>
+          <Segmented
+            value={ui.theme}
+            options={[
+              { value: 'redline', label: 'Redline', title: 'Redline — this fork’s look' },
+              { value: 'default', label: 'Mothtune', title: 'Original Mothtune look' },
+            ]}
+            onChange={(v) => setUi({ theme: v })}
+          />
+        </div>
         <Slider label="Interface zoom" min={0.7} max={1.6} step={0.05} value={ui.zoom} onChange={(v) => setUi({ zoom: v })} format={(v) => Math.round(v * 100) + '%  (Ctrl + / − / 0)'} />
         <Slider label="Lyrics text size" min={13} max={32} step={1} value={ui.lyricsSize} onChange={(v) => setUi({ lyricsSize: v })} format={(v) => v + ' px'} />
         <Toggle value={ui.ratingsEnabled} onChange={(v) => setUi({ ratingsEnabled: v })} label="Ratings" hint="Hiding ratings keeps all existing ratings." />

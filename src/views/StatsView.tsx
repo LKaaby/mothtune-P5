@@ -9,6 +9,7 @@ import { Cover } from '../components/TrackView';
 import { Icon } from '../components/Icon';
 import { CloudSyncButton } from '../components/CloudSyncButton';
 import { confirmDialog, Modal, openMenu, Segmented, showModal } from '../components/ui';
+import { RansomText } from '../theme/redline/RansomText';
 
 type Preset = 'month' | 'lastmonth' | 'year' | 'lastyear' | '12m' | 'all' | 'custom';
 
@@ -122,7 +123,9 @@ export function StatsView() {
     >
       <div className="page-head">
         <div>
-          <h1>Statistics</h1>
+          <h1>
+            <RansomText text="Statistics" variant="hero" />
+          </h1>
           <p className="muted">{range ? `${fmtDate(Date.parse(range.from + 'T00:00:00') / 1000)} – ${fmtDate(Date.parse(range.to + 'T00:00:00') / 1000)}` : 'All time'}{compare && prevRange ? ` · compared with ${fmtDate(Date.parse(prevRange.from + 'T00:00:00') / 1000)} – ${fmtDate(Date.parse(prevRange.to + 'T00:00:00') / 1000)}` : ''}</p>
         </div>
         <div className="head-actions">

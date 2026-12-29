@@ -19,6 +19,7 @@ import { PlaylistsView } from './views/PlaylistsView';
 import { bridge } from './lib/api';
 import { Icon } from './components/Icon';
 import { appContextMenu } from './lib/actions';
+import { RansomText } from './theme/redline/RansomText';
 
 function isTyping(e: KeyboardEvent) {
   const t = e.target as HTMLElement;
@@ -122,7 +123,9 @@ function LyricsJobBar() {
 function Welcome() {
   return (
     <div className="welcome">
-      <h1>Welcome to Mothtune</h1>
+      <h1>
+        <RansomText text="Welcome to Mothtune" variant="hero" maxChars={24} />
+      </h1>
       <p>Add the folders that contain your music. Mothtune keeps your folder structure exactly as it is and never moves or renames files.</p>
       <button className="btn primary big" onClick={addFolders}>
         Add music folder
@@ -146,6 +149,12 @@ export default function App() {
   useShortcuts();
   useMediaSession(!isEditor && !isLyrics);
 
+  // Redline restyle is driven by a single attribute on <html>; every rule of
+  // the theme is scoped to html[data-theme="redline"]. "default" is the
+  // original Mothtune look.
+  useEffect(() => {
+    document.documentElement.dataset.theme = ui.theme === 'default' ? 'default' : 'redline';
+  }, [ui.theme]);
   useEffect(() => {
     document.body.classList.toggle('no-motion', !ui.motion);
   }, [ui.motion]);

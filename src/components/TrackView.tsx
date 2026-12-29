@@ -395,7 +395,7 @@ function ListHeader({ sort, onSort }: { sort?: SortKey[]; onSort?: (s: SortKey[]
         return (
           <div
             key={c.field}
-            className={'cell' + (def?.align === 'right' ? ' right' : '') + (s ? ' sorted' : '')}
+            className={'cell cell-' + c.field + (def?.align === 'right' ? ' right' : '') + (s ? ' sorted' : '')}
             style={{ width: c.width }}
             onClick={(e) => {
               if (!sf || !onSort) return;

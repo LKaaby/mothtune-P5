@@ -4,6 +4,9 @@ import { defaultPresentation, Presentation } from './meta';
 import { invalidateTracks } from './tracks';
 
 export type DisplayMode = 'grid' | 'hybrid' | 'list';
+
+/** Look of the interface. `redline` is the Redline restyle shipped in this fork; `default` is the original Mothtune look. */
+export type UiTheme = 'default' | 'redline';
 export interface SortKey {
   field: string;
   desc: boolean;
@@ -58,6 +61,8 @@ export interface VizSettings {
 }
 
 export interface UiSettings {
+  /** Interface theme: `redline` (this fork's look) or `default` (original Mothtune). */
+  theme: UiTheme;
   /** One display mode for every page (library, playlists, search, history…). */
   displayMode: DisplayMode;
   /** Tracks per line in hybrid mode; 0 = as many as fit (see hybridMinWidth). */
@@ -139,6 +144,7 @@ const defaultPlaybar: PlaybarControl[] = [
 export const defaultViz: VizSettings = { enabled: true, style: 'bars', bars: 48, inPlaybar: true, inSidebar: false, inNowPlaying: true, opacity: 0.55, peaks: true };
 
 export const defaultUi: UiSettings = {
+  theme: 'redline',
   displayMode: 'list',
   hybridColumns: 3,
   hybridMinWidth: 320,
@@ -299,6 +305,7 @@ export const useStore = create<Store>((set, get) => ({
 
 function mergeUi(saved: any): UiSettings {
   const ui = { ...defaultUi, ...(saved || {}) };
+  if (ui.theme !== 'redline' && ui.theme !== 'default') ui.theme = defaultUi.theme;
   ui.presentation = { ...defaultPresentation, ...(saved?.presentation || {}) };
   ui.viz = { ...defaultViz, ...(saved?.viz || {}) };
   ui.lyricsAuto = { ...defaultUi.lyricsAuto, ...(saved?.lyricsAuto || {}) };

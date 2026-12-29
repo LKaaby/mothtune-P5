@@ -1,0 +1,895 @@
+/* ============================================================================
+   REDLINE — Mothtune restyle (original theme kept as fallback)
+   ----------------------------------------------------------------------------
+   Every rule in this file is scoped to html[data-theme="redline"], which is set
+   from ui.theme in App.tsx. Switch back to the original look in
+   Settings → Appearance → Theme → Mothtune (ui.theme = "default"): the
+   attribute changes and none of these rules apply.
+
+   Visual language: black sidebar and canvas split by a yellow star-point
+   edge, with one red panel for what is playing. Elsewhere red marks only what
+   matters (current page, primary action, playing track, progress) and yellow
+   what is switched on. The ransom-note page title and the taped
+   cover print are the loud elements; everything around them stays straight. Fonts (Anton, Archivo Black, Inter)
+   are bundled locally by the imports in main.tsx.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- tokens */
+html[data-theme='redline'] {
+  --rd-red: #e60012;
+  --rd-red-d: #a8000c;
+  --rd-red-hi: #ff2436;
+  --rd-blk: #0b0b0c;
+  --rd-ink: #0c0b0d;
+  --rd-panel: #18171a;
+  --rd-paper: #f5f1e6;
+  --rd-cream: #fbf7ee;
+  --rd-yel: #ffd400;
+  --rd-fd: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  --rd-fh: 'Archivo Black', 'Arial Black', sans-serif;
+  --rd-fb: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
+
+  /* !important: Backdrop.tsx writes --accent / --accent-rgb inline from artwork */
+  --accent: #e60012 !important;
+  --accent-rgb: 230, 0, 18 !important;
+  --fg: #f5f1e6;
+  --fg2: rgba(245, 241, 230, 0.66);
+  --fg3: rgba(245, 241, 230, 0.56);
+  --line: rgba(245, 241, 230, 0.1);
+  --line2: rgba(245, 241, 230, 0.2);
+  --glass: rgba(11, 11, 12, 0.72);
+  --glass2: rgba(245, 241, 230, 0.06);
+  --hover: rgba(245, 241, 230, 0.07);
+  --sel: rgba(230, 0, 18, 0.24);
+  --danger: #ff6b6b;
+  --ok: #7ee08a;
+  --radius: 0px;
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- base */
+html[data-theme='redline'],
+html[data-theme='redline'] body,
+html[data-theme='redline'] #root {
+  background: var(--rd-ink);
+}
+html[data-theme='redline'] body {
+  font-family: var(--rd-fb);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] ::selection {
+  background: var(--rd-red);
+  color: #fff;
+}
+html[data-theme='redline'] .backdrop {
+  display: none;
+}
+html[data-theme='redline'] a {
+  color: var(--rd-yel);
+}
+html[data-theme='redline'] .muted {
+  color: var(--fg2);
+}
+/* Scrollbars: dark canvas gets pale thumbs, red panels get dark ones. */
+html[data-theme='redline'] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-theme='redline'] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-theme='redline'] ::-webkit-scrollbar-thumb {
+  background: rgba(245, 241, 230, 0.18);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+html[data-theme='redline'] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 241, 230, 0.3);
+  background-clip: padding-box;
+}
+html[data-theme='redline'] .sidebar::-webkit-scrollbar-thumb,
+html[data-theme='redline'] .rightbar ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.3);
+  background-clip: padding-box;
+}
+
+/* ---------------------------------------------------------------- titlebar */
+html[data-theme='redline'] .titlebar {
+  background: #09090a;
+  border-bottom: 1px solid var(--line);
+  padding-left: 12px;
+  gap: 10px;
+}
+html[data-theme='redline'] .titlebar .brand {
+  gap: 8px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+html[data-theme='redline'] .rd-crest {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.6));
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 1px;
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark .rt-w {
+  display: inline-flex;
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark b {
+  font-family: var(--rd-fd);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px 4.5px 3px;
+  margin: 0;
+  box-shadow: none;
+  transform: rotate(var(--r, 0deg));
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark b:nth-child(2n) {
+  --r: 2deg;
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark b:nth-child(3n) {
+  --r: -2.5deg;
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark b:nth-child(5n) {
+  --r: 1.5deg;
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark b.w {
+  background: var(--rd-paper);
+  color: var(--rd-blk);
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark b.r {
+  background: var(--rd-red);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark b.y {
+  background: var(--rd-yel);
+  color: var(--rd-blk);
+}
+html[data-theme='redline'] .rd-brand .rt-wordmark b.k {
+  background: var(--rd-blk);
+  color: var(--rd-paper);
+  box-shadow: 0 0 0 1.5px var(--rd-paper);
+}
+html[data-theme='redline'] .rd-win-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg2);
+}
+html[data-theme='redline'] .titlebar .nav-arrows {
+  margin-left: 8px;
+  gap: 0;
+}
+html[data-theme='redline'] .titlebar .nav-arrows .icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 0;
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .titlebar .nav-arrows .icon-btn:hover:not(:disabled) {
+  background: rgba(245, 241, 230, 0.1);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .titlebar .crumb {
+  margin-left: 10px;
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  background: none;
+  color: var(--fg2);
+  padding: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 34vw;
+  font-weight: 600;
+}
+html[data-theme='redline'] .titlebar .tb-chip {
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--fg2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 10px;
+  white-space: nowrap;
+}
+html[data-theme='redline'] .titlebar .tb-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rd-yel);
+  display: none;
+}
+html[data-theme='redline'] .titlebar .scan-pill {
+  background: var(--rd-blk);
+  border: 2px solid var(--rd-paper);
+  border-radius: 0;
+  color: var(--rd-paper);
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 4px 10px 3px;
+  font-weight: 600;
+}
+html[data-theme='redline'] .titlebar .win-btn {
+  width: 42px;
+  border-left: 0;
+  border-radius: 0;
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .titlebar .win-btn:hover {
+  background: rgba(245, 241, 230, 0.1);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .titlebar .win-btn.close:hover {
+  background: var(--rd-red-hi);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------- sidebar */
+html[data-theme='redline'] .sidebar {
+  background: var(--rd-ink);
+  border-right: 0;
+  padding: 18px 14px 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 241, 230, 0.2) transparent;
+}
+html[data-theme='redline'] .sidebar > * {
+  position: relative;
+  z-index: 1;
+}
+html[data-theme='redline'] .sidebar .nav-group {
+  gap: 2px;
+  margin-bottom: 0;
+}
+html[data-theme='redline'] .sidebar .side-bottom {
+  margin-top: auto;
+  padding-top: 14px;
+}
+html[data-theme='redline'] .sidebar .nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: auto;
+  padding: 6px 10px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg2);
+  font-weight: 400;
+  overflow: visible;
+  white-space: nowrap;
+  text-shadow: none;
+}
+html[data-theme='redline'] .sidebar .nav-item > .ic {
+  display: none;
+}
+html[data-theme='redline'] .sidebar .nav-item > span:not(.badge):not(.tree-count) {
+  flex: none;
+  overflow: visible;
+  text-overflow: clip;
+  display: inline-block;
+  font-family: var(--rd-fd);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  padding-right: 0;
+}
+html[data-theme='redline'] .sidebar .nav-item:hover {
+  background: var(--hover);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .sidebar .nav-item.drop {
+  background: var(--hover);
+  outline: 2px dashed var(--rd-yel);
+  outline-offset: -2px;
+}
+html[data-theme='redline'] .sidebar .nav-item.active {
+  background: var(--rd-red);
+  color: #fff;
+  margin: 0;
+  padding: 6px 10px;
+  overflow: visible;
+}
+html[data-theme='redline'] .sidebar .badge {
+  margin-left: auto;
+  align-self: center;
+  background: rgba(245, 241, 230, 0.12);
+  color: var(--rd-paper);
+  border-radius: 0;
+  padding: 1px 6px 2px;
+  font-family: var(--rd-fb);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+html[data-theme='redline'] .sidebar .nav-item.active .badge {
+  margin-left: auto;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* folder panel: black folded card with a paper tape header */
+html[data-theme='redline'] .sidebar .side-section {
+  position: relative;
+  margin-top: 18px;
+  background: none;
+  color: var(--rd-paper);
+  padding: 14px 0 0;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+html[data-theme='redline'] .sidebar .side-head {
+  position: static;
+  padding: 0 4px 6px 10px;
+  gap: 8px;
+  background: none;
+  color: var(--fg2);
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-theme='redline'] .sidebar .side-head .icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  color: var(--fg2);
+}
+html[data-theme='redline'] .sidebar .side-head .icon-btn:hover {
+  background: var(--hover);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .sidebar .tree-item {
+  height: 28px;
+  border-radius: 0;
+  color: rgba(245, 241, 230, 0.7);
+  font-weight: 600;
+  font-size: 13px;
+  padding-right: 4px;
+}
+html[data-theme='redline'] .sidebar .tree-item:hover {
+  background: rgba(245, 241, 230, 0.08);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .sidebar .tree-item.active {
+  background: rgba(245, 241, 230, 0.1);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .sidebar .tree-icon {
+  color: var(--fg3);
+}
+html[data-theme='redline'] .sidebar .twisty {
+  color: var(--fg3);
+  border-radius: 0;
+}
+html[data-theme='redline'] .sidebar .twisty:hover {
+  background: rgba(245, 241, 230, 0.12);
+}
+html[data-theme='redline'] .sidebar .tree-count {
+  font-family: var(--rd-fb);
+  font-size: 11px;
+  letter-spacing: 0;
+  color: var(--fg3);
+}
+html[data-theme='redline'] .sidebar .side-empty {
+  color: rgba(245, 241, 230, 0.5);
+}
+html[data-theme='redline'] .sidebar .btn.wide.subtle {
+  background: rgba(245, 241, 230, 0.06);
+  border: 1px dashed rgba(245, 241, 230, 0.3);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .sidebar .side-spectrum {
+  filter: brightness(0) invert(1);
+  opacity: 0.85;
+}
+html[data-theme='redline'] .sidebar .dot-warn {
+  background: var(--rd-yel);
+  border-radius: 0;
+}
+
+/* ---------------------------------------------------------------- main canvas */
+html[data-theme='redline'] .main {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--rd-ink);
+}
+/* star-point edge beside the sidebar: uneven yellow points with a red shadow.
+   Drawn on .main because .sidebar scrolls; sits above the list so the playing
+   row is cut by the points. */
+html[data-theme='redline'] .main::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2724%27%20height%3D%27124%27%3E%3Cpolygon%20points%3D%270%2C0%206%2C0%2015%2C15%208%2C24%2012%2C36%206%2C46%2020%2C68%208%2C82%2014%2C98%206%2C124%200%2C124%27%20fill%3D%27%23e60012%27/%3E%3Cpolygon%20points%3D%270%2C0%202%2C0%2011%2C15%204%2C24%208%2C36%202%2C46%2016%2C68%204%2C82%2010%2C98%202%2C124%200%2C124%27%20fill%3D%27%230c0b0d%27/%3E%3Cpolyline%20points%3D%272%2C0%2011%2C15%204%2C24%208%2C36%202%2C46%2016%2C68%204%2C82%2010%2C98%202%2C124%27%20fill%3D%27none%27%20stroke%3D%27%23ffd400%27%20stroke-width%3D%271.5%27%20stroke-miterlimit%3D%278%27/%3E%3C/svg%3E") repeat-y;
+  pointer-events: none;
+  z-index: 2;
+}
+html[data-theme='redline'] .main > * {
+  position: relative;
+  z-index: 1;
+}
+html[data-theme='redline'] .page {
+  padding: 16px 24px 0;
+}
+
+/* ---------------------------------------------------------------- ransom tiles */
+html[data-theme='redline'] .rt {
+  display: inline-flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-theme='redline'] .rt-w {
+  display: inline-flex;
+  align-items: flex-start;
+  white-space: nowrap;
+}
+html[data-theme='redline'] .rt-w + .rt-w {
+  margin-left: 0.22em;
+}
+html[data-theme='redline'] .rt b {
+  font-family: var(--rd-fd);
+  font-weight: 400;
+  line-height: 0.92;
+  display: inline-block;
+  padding: 0.15em 0.11em 0.09em;
+  margin: 0 1px;
+  color: var(--rd-paper);
+  background: var(--rd-blk);
+  transform: rotate(var(--r, 0deg));
+  box-shadow: 0.07em 0.07em 0 rgba(0, 0, 0, 0.62);
+  text-shadow: none;
+  text-transform: uppercase;
+}
+html[data-theme='redline'] .rt b.w {
+  background: var(--rd-paper);
+  color: var(--rd-blk);
+}
+html[data-theme='redline'] .rt b.r {
+  background: var(--rd-red);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .rt b.y {
+  background: var(--rd-yel);
+  color: var(--rd-blk);
+}
+html[data-theme='redline'] .rt b.k {
+  background: var(--rd-blk);
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .rt b.k.ring {
+  box-shadow:
+    0.07em 0.07em 0 #000,
+    inset 0 0 0 2px rgba(245, 241, 230, 0.38);
+}
+html[data-theme='redline'] .rt b:nth-child(3n) {
+  --r: -2.5deg;
+}
+html[data-theme='redline'] .rt b:nth-child(4n + 1) {
+  --r: 2deg;
+}
+html[data-theme='redline'] .rt b:nth-child(5n) {
+  --r: -1.5deg;
+  margin-top: 0.035em;
+}
+html[data-theme='redline'] .rt-hero {
+  font-size: 54px;
+}
+html[data-theme='redline'] .rt-np {
+  font-size: 23px;
+  justify-content: center;
+  margin-top: 2px;
+}
+html[data-theme='redline'] .rt-plain {
+  font-family: var(--rd-fd);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 0.94;
+  letter-spacing: 0.01em;
+  color: var(--rd-paper);
+  display: inline;
+}
+html[data-theme='redline'] .rd-yel {
+  color: var(--rd-yel);
+}
+
+/* ---------------------------------------------------------------- page heads + hero slash */
+html[data-theme='redline'] .page-head {
+  position: relative;
+  /* .page is a fixed-height column flex container: without flex: none the head
+     shrinks to its min-height when a page scrolls (stats/queue overlap). */
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+  min-height: 58px;
+}
+html[data-theme='redline'] .page-head h1,
+html[data-theme='redline'] .pl-head h1 {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  font-family: var(--rd-fd);
+  font-weight: 400;
+  font-size: 54px;
+  line-height: 1;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  padding: 0 26px 6px 2px;
+}
+html[data-theme='redline'] .page-head h1:empty,
+html[data-theme='redline'] .pl-head h1:empty {
+  display: none;
+}
+html[data-theme='redline'] .page-head h1::before,
+html[data-theme='redline'] .pl-head h1::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  right: 6px;
+  bottom: 4px;
+  height: 27px;
+  background: var(--rd-red);
+  transform: skewX(-26deg);
+  box-shadow: none;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-theme='redline'] .page-head .muted,
+html[data-theme='redline'] .pl-head .muted {
+  font-family: var(--rd-fb);
+  font-size: 12.5px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg2);
+  line-height: 1.7;
+}
+html[data-theme='redline'] .page-head .muted b {
+  color: var(--rd-paper);
+  font-weight: 400;
+}
+/* room for the title tiles, so buttons wrap below instead of covering them */
+html[data-theme='redline'] .page-head > :first-child {
+  flex-basis: 300px;
+  min-width: 300px;
+}
+html[data-theme='redline'] .head-actions {
+  gap: 10px;
+  padding-bottom: 6px;
+}
+html[data-theme='redline'] .path-hint {
+  color: var(--fg3);
+  font-size: 12px;
+}
+
+/* ---------------------------------------------------------------- toolbar */
+html[data-theme='redline'] .toolbar {
+  position: relative;
+  z-index: 2;
+  gap: 9px;
+  margin-top: 6px;
+  margin-bottom: 10px;
+}
+html[data-theme='redline'] .toolbar .searchbox {
+  background: rgba(245, 241, 230, 0.07);
+  border: 1px solid var(--line2);
+  border-radius: 0;
+  color: var(--rd-paper);
+  height: 34px;
+  padding: 0 8px 0 10px;
+}
+html[data-theme='redline'] .toolbar .searchbox:focus-within {
+  border-color: var(--rd-paper);
+}
+html[data-theme='redline'] .toolbar .searchbox .ic {
+  color: var(--fg2);
+}
+html[data-theme='redline'] .toolbar .searchbox input {
+  color: var(--rd-paper);
+  font-family: var(--rd-fb);
+  font-size: 13px;
+  letter-spacing: 0;
+  height: 100%;
+}
+html[data-theme='redline'] .toolbar .searchbox input::placeholder {
+  color: var(--fg3);
+  font-family: var(--rd-fb);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+html[data-theme='redline'] .toolbar .searchbox kbd {
+  background: rgba(245, 241, 230, 0.12);
+  color: var(--rd-paper);
+  font-family: var(--rd-fb);
+  font-size: 11px;
+  padding: 2px 4px 1px;
+  letter-spacing: 0.04em;
+}
+html[data-theme='redline'] .toolbar > .btn {
+  background: transparent;
+  color: var(--rd-paper);
+  border: 1px solid var(--line2);
+  border-radius: 0;
+}
+html[data-theme='redline'] .toolbar > .btn:hover:not(:disabled) {
+  background: rgba(245, 241, 230, 0.12);
+}
+html[data-theme='redline'] .toolbar > .btn.on {
+  background: var(--rd-yel);
+  color: var(--rd-blk);
+  border-color: var(--rd-yel);
+}
+html[data-theme='redline'] .toolbar .segmented {
+  background: transparent;
+  border: 1px solid var(--line2);
+}
+
+/* ---------------------------------------------------------------- track list */
+html[data-theme='redline'] .lhead {
+  height: 30px;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.12);
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--fg2);
+  text-transform: none;
+}
+html[data-theme='redline'] .lhead .cell:hover,
+html[data-theme='redline'] .lhead .cell.sorted {
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .lhead .sort-ind {
+  color: var(--rd-yel);
+}
+html[data-theme='redline'] .lhead .col-resize {
+  border-right-color: rgba(245, 241, 230, 0.12);
+}
+html[data-theme='redline'] .lrow {
+  border-radius: 0;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.07);
+}
+html[data-theme='redline'] .lrow:hover {
+  background: rgba(245, 241, 230, 0.045);
+}
+html[data-theme='redline'] .lrow.selected,
+html[data-theme='redline'] .hrow.selected,
+html[data-theme='redline'] .card.selected {
+  background: rgba(230, 0, 18, 0.27);
+}
+html[data-theme='redline'] .lrow.selected:hover,
+html[data-theme='redline'] .hrow.selected:hover {
+  background: rgba(230, 0, 18, 0.34);
+}
+html[data-theme='redline'] .lrow.playing {
+  color: #fff;
+  border-bottom-color: transparent;
+  isolation: isolate;
+}
+html[data-theme='redline'] .lrow.playing::before {
+  content: '';
+  position: absolute;
+  left: -24px;
+  right: -24px;
+  top: 0;
+  bottom: 0;
+  background: var(--rd-red);
+  z-index: 0;
+  pointer-events: none;
+}
+html[data-theme='redline'] .lrow.playing .cell {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+}
+html[data-theme='redline'] .lrow.playing .mf-title {
+  color: #fff;
+  font-weight: 800;
+  font-style: italic;
+}
+html[data-theme='redline'] .lrow.playing .mf-sub,
+html[data-theme='redline'] .lrow.playing .mf-muted {
+  color: rgba(255, 255, 255, 0.84);
+}
+html[data-theme='redline'] .lrow.playing .cover {
+  border-color: #fff;
+}
+html[data-theme='redline'] .lrow .cover {
+  border: 2px solid var(--rd-paper);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.7);
+  transform: rotate(-2.5deg);
+  background: #1a191c;
+}
+html[data-theme='redline'] .lrow:nth-child(even) .cover {
+  transform: rotate(1.8deg);
+}
+html[data-theme='redline'] .lrow .cover img,
+html[data-theme='redline'] .hrow .cover img,
+html[data-theme='redline'] .cover img {
+  border-radius: 0;
+}
+html[data-theme='redline'] .cover-empty {
+  background:
+    radial-gradient(circle at 68% 30%, rgba(255, 255, 255, 0.12) 0 15%, transparent 16%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 4px),
+    #1a191c;
+  color: rgba(245, 241, 230, 0.55);
+}
+html[data-theme='redline'] .stars {
+  color: rgba(245, 241, 230, 0.16);
+}
+html[data-theme='redline'] .stars .star.on {
+  color: var(--rd-yel);
+  text-shadow: 2px 2px 0 #000;
+}
+html[data-theme='redline'] .lrow .stars .star.on {
+  transform: rotate(-10deg) scale(1.12);
+  display: inline-block;
+}
+html[data-theme='redline'] .eq-anim i {
+  background: var(--rd-yel);
+  border-radius: 0;
+}
+html[data-theme='redline'] .lrow.playing .eq-anim i {
+  background: var(--rd-paper);
+}
+html[data-theme='redline'] .drop-before {
+  box-shadow: inset 0 2px 0 var(--rd-yel);
+}
+html[data-theme='redline'] .drop-after {
+  box-shadow: inset 0 -2px 0 var(--rd-yel);
+}
+html[data-theme='redline'] .card.drop-before {
+  box-shadow: -3px 0 0 var(--rd-yel);
+}
+html[data-theme='redline'] .card.drop-after {
+  box-shadow: 3px 0 0 var(--rd-yel);
+}
+html[data-theme='redline'] .skeleton {
+  background: rgba(245, 241, 230, 0.08);
+  border-radius: 0;
+}
+html[data-theme='redline'] .empty-state {
+  color: rgba(245, 241, 230, 0.52);
+  font-size: 13px;
+}
+html[data-theme='redline'] .drag-ghost {
+  border-radius: 0;
+  background: var(--rd-yel);
+  color: var(--rd-blk);
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  box-shadow: 4px 4px 0 var(--rd-blk);
+  font-weight: 600;
+}
+
+/* Columns keep the widths set by dragging, but give way (text columns first)
+   when the panels leave less room, so Rating is never cut off. */
+html[data-theme='redline'] .mode-list .trackview-scroll {
+  scrollbar-gutter: stable;
+}
+html[data-theme='redline'] .lhead {
+  padding-right: 34px;
+}
+html[data-theme='redline'] .lhead .cell,
+html[data-theme='redline'] .lrow .cell {
+  flex: 0 1 auto;
+  min-width: 64px;
+}
+html[data-theme='redline'] .cell.cell-title {
+  min-width: 130px;
+}
+html[data-theme='redline'] .cell.cell-genre {
+  flex-shrink: 0.2;
+}
+html[data-theme='redline'] .cell.cell-tracknumber {
+  flex-shrink: 0;
+  min-width: 0;
+}
+html[data-theme='redline'] .cell.cell-rating,
+html[data-theme='redline'] .cell.cell-duration,
+html[data-theme='redline'] .cell.cell-playcount {
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------- grid + hybrid */
+html[data-theme='redline'] .card {
+  padding: 8px;
+  border-radius: 0;
+}
+html[data-theme='redline'] .card:hover {
+  background: rgba(245, 241, 230, 0.06);
+}
+html[data-theme='redline'] .card-art {
+  margin-bottom: 10px;
+}
+html[data-theme='redline'] .card-art .cover {
+  border-radius: 0;
+  border: 3px solid var(--rd-paper);
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.7);
+  transform: rotate(-2deg);
+  background: #1a191c;
+}
+html[data-theme='redline'] .grid-row .card:nth-child(even) .cover {
+  transform: rotate(1.6deg);
+}
+html[data-theme='redline'] .card-play {
+  border-radius: 0;
+  background: var(--rd-red);
+  color: var(--rd-paper);
+  transform: rotate(-3deg);
+  box-shadow: 4px 4px 0 var(--rd-paper);
+  opacity: 0;
+}
+html[data-theme='redline'] .card:hover .card-play {
+  opacity: 1;
+  transform: rotate(-3deg);
+}
+html[data-theme='redline'] .card-play:hover {
+  background: var(--rd-yel);
+  color: var(--rd-blk);
+}
+html[data-theme='redline'] .card .mf-title,
+html[data-theme='redline'] .hrow .mf-title {
+  color: var(--rd-paper);
+  font-weight: 700;
+}
+html[data-theme='redline'] .card.playing .mf-title {
+  color: var(--rd-yel);
+  font-style: italic;
+  font-weight: 800;
+}
+html[data-theme='redline'] .card .mf-sub,
+html[data-theme='redline'] .hrow .mf-sub,
+html[data-theme='redline'] .card .mf-muted,
+html[data-theme='redline'] .hrow .mf-muted {
+  color: rgba(245, 241, 230, 0.54);
+}
+html[data-theme='redline'] .hrow {
+  border-radius: 0;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.07);
+}
+html[data-theme='redline'] .hrow:hover {
+  background: rgba(245, 241, 230, 0.045);
+}
+html[data-theme='redline'] .hrow.playing .mf-title {
+  color: var(--rd-yel);
+  font-style: italic;
+  font-weight: 800;
+}
+html[data-theme='redline'] .hrow .cover {
+  border: 2px solid var(--rd-paper);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.7);
+  transform: rotate(-2deg);
+  background: #1a191c;
+}
+html[data-theme='redline'] .hrow-right {
+  color: rgba(245, 241, 230, 0.58);
+}
+
+/* == redline.css continues in redline-panels.css and redline-pages.css == */

@@ -1,0 +1,368 @@
+/* ============================================================================
+   REDLINE — editor + lyrics windows and responsive tweaks.
+   Every selector is scoped to html[data-theme="redline"]; see theme/redline.css.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- editor window */
+html[data-theme='redline'] .editor-app {
+  background: var(--rd-ink);
+}
+html[data-theme='redline'] .editor {
+  background: var(--rd-ink);
+}
+html[data-theme='redline'] .editor-head,
+html[data-theme='redline'] .lw-head {
+  background: #09090a;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 22px 12px;
+  gap: 14px;
+}
+html[data-theme='redline'] .editor-head h1,
+html[data-theme='redline'] .lw-head h1 {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  font-family: var(--rd-fd);
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  padding: 0 16px 4px 2px;
+  margin: 0;
+  white-space: normal;
+  overflow: visible;
+}
+html[data-theme='redline'] .editor-head h1 .rt-hero,
+html[data-theme='redline'] .lw-head h1 .rt-hero {
+  font-size: 30px;
+}
+html[data-theme='redline'] .editor-head h1::before,
+html[data-theme='redline'] .lw-head h1::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: -10px;
+  bottom: 3px;
+  height: 13px;
+  background: var(--rd-red);
+  transform: skewX(-26deg);
+  z-index: -1;
+}
+html[data-theme='redline'] .editor-head .muted,
+html[data-theme='redline'] .lw-head .muted,
+html[data-theme='redline'] .lw-head p {
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg2);
+  font-weight: 600;
+}
+html[data-theme='redline'] .editor-covers .cover {
+  border: 2px solid var(--rd-paper);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6);
+  transform: rotate(-2deg);
+}
+html[data-theme='redline'] .editor-covers .cover + .cover {
+  margin-left: -22px;
+  box-shadow: -4px 0 10px rgba(0, 0, 0, 0.4);
+}
+html[data-theme='redline'] .editor-body {
+  padding: 18px 22px;
+}
+html[data-theme='redline'] .editor-foot {
+  background: #09090a;
+  border-top: 1px solid var(--line2);
+  padding: 12px 22px;
+}
+html[data-theme='redline'] .results {
+  gap: 4px;
+}
+html[data-theme='redline'] .results > * {
+  border-radius: 0;
+}
+html[data-theme='redline'] .tag-key {
+  color: rgba(245, 241, 230, 0.6);
+  font-weight: 600;
+}
+html[data-theme='redline'] .tag-row.edited textarea {
+  border-color: var(--rd-red);
+}
+html[data-theme='redline'] .tag-row.edited .tag-key {
+  color: var(--rd-yel);
+}
+html[data-theme='redline'] .uuid-badge {
+  border-radius: 0;
+  background: rgba(230, 0, 18, 0.2);
+  color: #ff8b8b;
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  padding: 2px 5px;
+  font-weight: 600;
+}
+html[data-theme='redline'] .pic-thumb {
+  border-radius: 0;
+  border: 2px solid var(--rd-paper);
+  box-shadow: 4px 4px 0 var(--rd-red);
+  background: var(--rd-panel);
+}
+html[data-theme='redline'] .pic-thumb small {
+  background: rgba(11, 11, 12, 0.85);
+  color: var(--rd-paper);
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+html[data-theme='redline'] .pending-row {
+  background: var(--rd-panel);
+  border: 1px solid rgba(245, 241, 230, 0.12);
+  border-radius: 0;
+}
+html[data-theme='redline'] .pending-row img {
+  border-radius: 0;
+  border: 2px solid var(--rd-paper);
+}
+html[data-theme='redline'] .lyrics-edit {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(245, 241, 230, 0.22);
+  border-radius: 0;
+}
+html[data-theme='redline'] .lyr-result {
+  border-radius: 0;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.06);
+}
+html[data-theme='redline'] .lyr-result:hover {
+  background: rgba(245, 241, 230, 0.06);
+}
+html[data-theme='redline'] .lyr-result.on {
+  background: rgba(230, 0, 18, 0.22);
+  box-shadow: inset 3px 0 0 var(--rd-red);
+}
+html[data-theme='redline'] .lyr-preview pre {
+  background: #08080a;
+  border: 1px solid rgba(245, 241, 230, 0.1);
+  border-radius: 0;
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .file-info dl {
+  border-bottom: 1px solid var(--line);
+}
+html[data-theme='redline'] .file-info dt {
+  color: var(--fg2);
+}
+
+/* ---------------------------------------------------------------- lyrics window */
+html[data-theme='redline'] .lw {
+  background: var(--rd-ink);
+}
+html[data-theme='redline'] .lw-body {
+  padding: 14px 22px;
+}
+html[data-theme='redline'] .glass-panel {
+  background: var(--rd-panel);
+  border: 1px solid rgba(245, 241, 230, 0.12);
+  border-radius: 0;
+  backdrop-filter: none;
+}
+html[data-theme='redline'] .lw-list-head {
+  height: 38px;
+  padding: 0 12px;
+  background: var(--rd-panel);
+  border-bottom: 1px solid rgba(245, 241, 230, 0.1);
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rd-paper);
+  font-weight: 600;
+}
+html[data-theme='redline'] .lw-list-head .inline-check {
+  color: var(--fg2);
+}
+html[data-theme='redline'] .lw-list-head .muted.small {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  font-weight: 500;
+}
+html[data-theme='redline'] .lw-item {
+  border-radius: 0;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.06);
+}
+html[data-theme='redline'] .lw-item:hover {
+  background: rgba(245, 241, 230, 0.06);
+}
+html[data-theme='redline'] .lw-item.selected {
+  background: rgba(230, 0, 18, 0.22);
+  box-shadow: inset 3px 0 0 var(--rd-red);
+}
+html[data-theme='redline'] .lw-item .cover {
+  border-radius: 0;
+  border: 2px solid var(--rd-paper);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+  transform: rotate(-2deg);
+  background: #1a191c;
+}
+html[data-theme='redline'] .lw-item-text > div:first-child {
+  font-weight: 600;
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .lw-chip {
+  border-radius: 0;
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 3px 7px 2px;
+  background: rgba(245, 241, 230, 0.08);
+  color: rgba(245, 241, 230, 0.55);
+  font-weight: 600;
+}
+html[data-theme='redline'] .lw-chip.big {
+  font-size: 12px;
+  padding: 4px 9px 3px;
+}
+html[data-theme='redline'] .lw-chip.ok {
+  color: #a7f3c4;
+  background: rgba(126, 224, 138, 0.14);
+}
+html[data-theme='redline'] .lw-chip.warn {
+  color: var(--rd-yel);
+  background: rgba(255, 212, 0, 0.14);
+}
+html[data-theme='redline'] .lw-chip.bad {
+  color: #ff9a9a;
+  background: rgba(230, 0, 18, 0.22);
+}
+html[data-theme='redline'] .lw-chip.has,
+html[data-theme='redline'] .lw-chip.done,
+html[data-theme='redline'] .lw-chip.busy {
+  color: rgba(245, 241, 230, 0.66);
+}
+html[data-theme='redline'] .lw-detail {
+  padding: 16px 18px;
+  gap: 12px;
+}
+html[data-theme='redline'] .lw-track .cover {
+  border: 2px solid var(--rd-paper);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--rd-red);
+  transform: rotate(-2deg);
+  background: #1a191c;
+}
+html[data-theme='redline'] .lw-track h2 {
+  font-family: var(--rd-fd);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.05;
+  text-transform: uppercase;
+  color: var(--rd-paper);
+}
+html[data-theme='redline'] .lw-detail a {
+  color: var(--rd-yel);
+}
+html[data-theme='redline'] .lw-error {
+  color: #ff9a9a;
+}
+html[data-theme='redline'] .lw-warn {
+  color: var(--rd-yel);
+}
+html[data-theme='redline'] .lw-cands {
+  background: #08080a;
+  border: 1px solid rgba(245, 241, 230, 0.12);
+  border-radius: 0;
+}
+html[data-theme='redline'] .lw-cand {
+  border-radius: 0;
+}
+html[data-theme='redline'] .lw-cand:hover {
+  background: rgba(245, 241, 230, 0.06);
+}
+html[data-theme='redline'] .lw-cand.on {
+  background: rgba(230, 0, 18, 0.22);
+}
+html[data-theme='redline'] .lw-radio {
+  border-radius: 0;
+  border: 2px solid rgba(245, 241, 230, 0.4);
+}
+html[data-theme='redline'] .lw-cand.on .lw-radio {
+  border-color: var(--rd-red);
+  box-shadow:
+    inset 0 0 0 3px var(--rd-panel),
+    inset 0 0 0 8px var(--rd-red);
+}
+html[data-theme='redline'] .lw-editor-head {
+  font-family: var(--rd-fb);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg2);
+  font-weight: 600;
+}
+html[data-theme='redline'] .lw-text,
+html[data-theme='redline'] .lw-search input {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(245, 241, 230, 0.22);
+  border-radius: 0;
+}
+
+/* ---------------------------------------------------------------- responsive */
+@media (max-width: 1250px) {
+  html[data-theme='redline'] .settings-page {
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 0;
+  }
+  html[data-theme='redline'] .settings-nav {
+    width: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  html[data-theme='redline'] .settings-nav h1 {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  html[data-theme='redline'] .settings-nav .nav-item {
+    height: 30px;
+  }
+  html[data-theme='redline'] .settings-nav p {
+    display: none;
+  }
+  html[data-theme='redline'] .settings-body {
+    padding: 6px 24px 40px 0;
+  }
+  html[data-theme='redline'] .rt-hero,
+  html[data-theme='redline'] .page-head h1,
+  html[data-theme='redline'] .pl-head h1 {
+    font-size: 42px;
+  }
+  html[data-theme='redline'] .np-title {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 1100px) {
+  html[data-theme='redline'] .playbar {
+    gap: 10px;
+    padding: 0 14px;
+  }
+  html[data-theme='redline'] .pb-controls {
+    gap: 10px;
+  }
+  html[data-theme='redline'] .volume input {
+    width: 64px;
+  }
+  html[data-theme='redline'] .np-mini {
+    width: clamp(140px, 20vw, 240px);
+    gap: 10px;
+  }
+}

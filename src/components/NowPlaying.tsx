@@ -1,5 +1,5 @@
 // Right sidebar: current track information; double-click switches to lyrics.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { artUrl, call } from '../lib/api';
 import { useStore } from '../lib/store';
 import { useTrack } from '../lib/tracks';
@@ -9,12 +9,22 @@ import { usePosition } from './PlayBar';
 import { Icon } from './Icon';
 import { Spectrum } from './Spectrum';
 import { MenuItem, openMenu, Stars } from './ui';
+import { RansomText } from '../theme/redline/RansomText';
 
 export function NowPlaying() {
   const p = useStore((s) => s.player);
   const ui = useStore((s) => s.ui);
   const mode = useStore((s) => s.rightMode);
   const t = useTrack(p?.file_id);
+  // Redline: the cover drops in once per song change (not on start or tab switch).
+  const [dropId, setDropId] = useState<number | null>(null);
+  const lastId = useRef(p?.file_id);
+  useLayoutEffect(() => {
+    const id = p?.file_id;
+    if (lastId.current && id && lastId.current !== id) setDropId(id);
+    lastId.current = id;
+  }, [p?.file_id]);
+  useEffect(() => setDropId(null), [mode]);
   const toggle = () => useStore.setState({ rightMode: mode === 'info' ? 'lyrics' : 'info' });
   const rbMenu = (e: React.MouseEvent) => {
     if (e.defaultPrevented) return;
@@ -53,7 +63,10 @@ export function NowPlaying() {
         </div>
       ) : mode === 'info' ? (
         <div className="rb-info" key={p.file_id}>
-          <div className="rb-cover">
+          <div
+            className={'rb-cover' + (dropId === p.file_id ? ' rd-drop' : '')}
+            onAnimationEnd={(e) => e.animationName === 'rd-tape' && setDropId(null)}
+          >
             <BigCover id={p.file_id} />
           </div>
           {ui.viz.enabled && ui.viz.inNowPlaying && <Spectrum className="rb-spectrum" height={52} />}
@@ -61,16 +74,22 @@ export function NowPlaying() {
             {ui.presentation.sidebar.map((line, i) => {
               const parts = line.map((f) => ({ f, text: fieldText(t, f) })).filter((x) => x.text);
               if (!parts.length) return null;
+              // Redline: the first line (the title) is set as ransom tiles.
+              const hero = ui.theme === 'redline' && i === 0 && parts.length === 1 && parts[0].f === 'title';
               return (
-                <div key={i} className="rb-line">
-                  {parts.map((x, j) => (
-                    <span key={x.f}>
-                      {j > 0 && <span className="meta-sep">{ui.presentation.separator}</span>}
-                      <span style={styleFor(ui.presentation, 'sidebar', x.f)} data-field={x.f} data-value={fieldRaw(t, x.f)}>
-                        {x.text}
+                <div key={i} className={'rb-line rb-l' + i + (hero ? ' rb-title-line' : '')}>
+                  {hero ? (
+                    <RansomText text={parts[0].text} variant="np" maxChars={26} />
+                  ) : (
+                    parts.map((x, j) => (
+                      <span key={x.f}>
+                        {j > 0 && <span className="meta-sep">{ui.presentation.separator}</span>}
+                        <span style={styleFor(ui.presentation, 'sidebar', x.f)} data-field={x.f} data-value={fieldRaw(t, x.f)}>
+                          {x.text}
+                        </span>
                       </span>
-                    </span>
-                  ))}
+                    ))
+                  )}
                 </div>
               );
             })}

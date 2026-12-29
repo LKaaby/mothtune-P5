@@ -10,6 +10,7 @@ import { Cover } from './TrackView';
 import { openMenu } from './ui';
 import { QueuePanel } from './QueuePanel';
 import { SignalPath } from './SignalPath';
+import { AccentText } from '../theme/redline/RansomText';
 
 /** Smoothly interpolated playback position. */
 export function usePosition(): number {
@@ -286,7 +287,9 @@ export function PlayBar() {
       >
         <Cover id={p?.file_id} size={52} />
         <div className="np-mini-text">
-          <div className="np-title">{t ? fieldText(t, 'title') : p?.file_id ? '…' : 'Nothing playing'}</div>
+          <div className="np-title">
+            {t ? <AccentText text={fieldText(t, 'title')} /> : p?.file_id ? '…' : 'Nothing playing'}
+          </div>
           <div className="np-artist">{t ? fieldText(t, 'artist') : ''}</div>
         </div>
       </div>

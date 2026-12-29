@@ -15,6 +15,7 @@ import { confirmDialog, MenuItem, openMenu, prompt, Segmented } from '../compone
 import { PlaylistCover } from '../components/PlaylistCover';
 import { editSmartPlaylist } from './SmartEditor';
 import { DisplayModeSwitch } from '../components/DisplayModeSwitch';
+import { RansomText } from '../theme/redline/RansomText';
 
 function titleFor(v: View, playlists: any[]): string {
   switch (v.kind) {
@@ -215,7 +216,9 @@ export function LibraryView({ view, embedded = false }: { view: View; embedded?:
           </div>
           <div className="pl-head-info">
             <span className="eyebrow">{playlist.kind === 'smart' ? 'Smart playlist · updates automatically' : 'Playlist'}</span>
-            <h1>{playlist.name}</h1>
+            <h1>
+              <RansomText text={playlist.name} variant="hero" maxChars={22} />
+            </h1>
             {playlist.description && <p className="pl-desc">{playlist.description}</p>}
             <p className="muted">
               {count}
@@ -245,7 +248,9 @@ export function LibraryView({ view, embedded = false }: { view: View; embedded?:
       {!embedded && !playlist && (
         <div className="page-head">
           <div className="page-title">
-            <h1 title={view.kind === 'folder' && view.path ? view.path : undefined}>{label}</h1>
+            <h1 title={view.kind === 'folder' && view.path ? view.path : undefined}>
+              <RansomText text={label} variant="hero" maxChars={22} />
+            </h1>
             <p className="muted">
               {count}
               {view.kind === 'folder' && view.path && <span className="path-hint"> · {view.path}</span>}

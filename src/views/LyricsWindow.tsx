@@ -12,6 +12,7 @@ import { confirmDialog, Segmented, showErrors } from '../components/ui';
 import { Cover } from '../components/TrackView';
 import { displayAlbum, displayMulti } from '../lib/meta';
 import { trackMenu } from '../lib/actions';
+import { RansomText } from '../theme/redline/RansomText';
 
 type Status = 'idle' | 'has' | 'queued' | 'searching' | 'found' | 'review' | 'notfound' | 'error' | 'written';
 
@@ -315,7 +316,9 @@ export function LyricsWindow() {
     <div className="lw" onKeyDown={onKey}>
       <div className="lw-head">
         <div className="grow">
-          <h1>Find lyrics online</h1>
+          <h1>
+            <RansomText text="Find lyrics online" variant="hero" maxChars={24} />
+          </h1>
           <p className="muted small">
             {plural(ids.length, 'track')} · {counts.found} found{counts.review ? ` · ${counts.review} to check` : ''}
             {counts.missing ? ` · ${counts.missing} not found` : ''}
