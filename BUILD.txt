@@ -1,0 +1,43 @@
+MOTHTUNE 0.4 — HOW TO BUILD
+=============================
+
+Windows
+-------
+  Double-click  build-windows.bat
+  It installs what it needs (MSYS2 and Node.js via winget, then Rust, FFmpeg
+  and TagLib inside MSYS2), builds everything and produces
+
+      release\Mothtune-0.4.1-portable.exe
+
+  One file, no installation. Takes 10-30 minutes the first time and about
+  3 GB of disk space. Windows SmartScreen warns on first start because the
+  app is not signed: "More info" -> "Run anyway".
+
+Linux
+-----
+  1. Install the build tools and libraries (exact package names for Arch,
+     Fedora and Debian/Ubuntu are at the top of build-linux.sh).
+  2. Run:   ./build-linux.sh
+     Result: release/Mothtune-0.4.1.AppImage   (start it with ./release/Mothtune-0.4.1.AppImage)
+     Or:    ./build-linux.sh --run    to build and start it without packaging.
+
+  The AppImage uses the system's FFmpeg and TagLib, so they must be installed
+  on the computer that runs it. AppImages also need FUSE 2 (package fuse2 /
+  libfuse2); without it, start with --appimage-extract-and-run.
+
+Android
+-------
+  Built on Linux. Needs the Android SDK with NDK 29 and platform 37, Java 21,
+  and rustup with the targets aarch64-linux-android and armv7-linux-androideabi.
+  1. cd android
+  2. ./build-native.sh          the engine with FFmpeg and TagLib (downloaded once)
+  3. ./gradlew assembleRelease  the app
+     Result: app/build/outputs/apk/release/app-release.apk   (Android 11 or newer)
+  The app is signed with ~/.android/debug.keystore of the computer that builds
+  it. Keep that file: phones only accept updates signed with the same key.
+
+Your data
+---------
+  Library, statistics and settings:  Windows %APPDATA%\mothtune\
+                                     Linux   ~/.local/share/mothtune/
+  Music files are never moved or renamed. See ASSUMPTIONS.txt for everything else.

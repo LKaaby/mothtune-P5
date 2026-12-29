@@ -1,0 +1,1978 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mothtune Cloud Save Manager</title>
+<style>
+  :root {
+    --bg: #0b0d12; --panel: #121621; --panel-2: #171c2b; --panel-3: #0a0c12;
+    --line: #252c3f; --line-soft: #1d2334; --text: #e8ebf5; --muted: #8c95ad; --muted-2: #6d7690;
+    --accent: #a99cff; --accent-strong: #7c6cff;
+    --ok: #34d399; --warn: #fbbf24; --err: #f87171; --radius: 12px;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; color: var(--text); font-size: 14px; line-height: 1.45;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1100px 600px at 85% -10%, rgba(124,108,255,.13), transparent 60%), var(--bg);
+    display: flex; flex-direction: column;
+  }
+  button, input { font: inherit; }
+  code, .mono { font-family: var(--mono); }
+  code { background: rgba(255,255,255,.06); padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+  .hidden { display: none !important; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .pad { padding: 14px; }
+  .dot { margin: 0 7px; color: var(--muted-2); }
+
+  .topbar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: 12px 20px;
+    border-bottom: 1px solid var(--line); background: rgba(11,13,18,.82); backdrop-filter: blur(10px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 11px; flex: 0 0 auto; display: grid; place-items: center;
+    background: linear-gradient(135deg, #8b7cff, #4f8cff 60%, #2fd3c8); color: #fff; font-weight: 800; font-size: 18px;
+    box-shadow: 0 6px 20px rgba(124,108,255,.35);
+  }
+  .brand h1 { margin: 0; font-size: 15px; letter-spacing: .2px; white-space: nowrap; }
+  .brand p { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; border: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
+  .pill-ok { color: #86efac; border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
+  .pill-err { color: #fca5a5; border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.08); }
+  .pill-checking { color: #c4b5fd; border-color: rgba(169,156,255,.35); background: rgba(124,108,255,.10); }
+  .pill-muted { color: var(--muted); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2);
+    color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    transition: border-color .12s, background .12s, transform .05s, opacity .12s;
+  }
+  .btn:hover:not(:disabled) { border-color: rgba(169,156,255,.55); background: #1c2336; }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn.primary { border-color: transparent; color: #fff; background: linear-gradient(135deg, #7c6cff, #5b86ff); box-shadow: 0 4px 14px rgba(124,108,255,.25); }
+  .btn.primary:hover:not(:disabled) { background: linear-gradient(135deg, #8a7bff, #6a93ff); border-color: transparent; }
+  .btn.danger { color: #fecaca; border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.06); }
+  .btn.danger:hover:not(:disabled) { background: rgba(248,113,113,.13); border-color: rgba(248,113,113,.6); }
+  .btn.small { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover:not(:disabled) { color: var(--text); background: rgba(255,255,255,.05); border-color: transparent; }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+    font-weight: 700; letter-spacing: .2px; border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge-ok { color: #86efac; background: rgba(52,211,153,.10); border-color: rgba(52,211,153,.3); }
+  .badge-err { color: #fca5a5; background: rgba(248,113,113,.10); border-color: rgba(248,113,113,.32); }
+  .badge-muted { color: var(--muted); background: rgba(255,255,255,.05); border-color: var(--line); }
+  .badge-history { color: #d7d2ff; background: rgba(124,108,255,.12); border-color: rgba(169,156,255,.38); }
+
+  /* ---------- settings ---------- */
+  .settings {
+    flex: 0 0 auto; margin: 14px 20px 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgba(23,28,43,.96), rgba(18,22,33,.96)); max-height: 46vh; overflow: auto;
+  }
+  .settings h2 { margin: 0 0 2px; font-size: 15px; }
+  .settings .lead { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+  .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .cfg-grid { grid-template-columns: 1fr; } }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+  .field input {
+    width: 100%; background: var(--panel-3); color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 8px 10px; font-family: var(--mono); font-size: 12px; outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .cfg-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .cfg-status { margin-top: 12px; font-size: 12.5px; display: grid; gap: 4px; }
+  .ok-line { color: #86efac; }
+  .err-line { color: #fca5a5; }
+  .cfg-note { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line-soft); color: var(--muted-2); font-size: 11.5px; line-height: 1.55; word-break: break-word; }
+  .cfg-note code { font-size: 11px; }
+
+  /* ---------- layout ---------- */
+  .layout { flex: 1 1 auto; display: flex; min-height: 0; }
+  .sidebar {
+    flex: 0 0 330px; width: 330px; border-right: 1px solid var(--line); overflow-y: auto; padding: 14px 14px 24px;
+    background: rgba(18,22,33,.55);
+  }
+  .side-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 2px 4px 10px; }
+  .side-head h2 { margin: 0; font-size: 13px; letter-spacing: .3px; text-transform: uppercase; color: #c8cfe4; }
+  .side-head p { margin: 2px 0 0; font-size: 11.5px; color: var(--muted-2); }
+  .upload-btn { width: 100%; margin: 0 0 11px; justify-content: center; }
+  .file-list { display: flex; flex-direction: column; gap: 9px; }
+  .file-card {
+    display: block; width: 100%; text-align: left; padding: 11px 12px 10px; border-radius: 12px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); transition: border-color .12s, background .12s;
+  }
+  .file-card:hover { border-color: rgba(169,156,255,.5); background: #151a29; }
+  .file-card.active { border-color: rgba(169,156,255,.85); background: #171c2e; box-shadow: inset 3px 0 0 var(--accent), 0 4px 18px rgba(0,0,0,.25); }
+  .fc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+  .fc-badges { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .fc-dev { font-weight: 700; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fc-name { font-family: var(--mono); font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 7px; }
+  .fc-stats { font-size: 12px; color: #cdd4e7; line-height: 1.4; }
+  .fc-time { font-size: 11px; color: var(--muted-2); margin-top: 4px; }
+  .empty-side { padding: 14px 10px; color: var(--muted); font-size: 12.5px; line-height: 1.6; border: 1px dashed var(--line); border-radius: 12px; }
+
+  .content { flex: 1 1 auto; min-width: 0; overflow-y: auto; padding: 20px 24px 40px; }
+  .empty { max-width: 560px; margin: 9vh auto 0; text-align: center; padding: 0 10px; }
+  .empty-icon {
+    width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 16px; display: grid; place-items: center; font-size: 26px;
+    border: 1px solid var(--line); background: linear-gradient(180deg, #171c2b, #111521); color: var(--accent);
+  }
+  .empty h2 { margin: 0 0 8px; font-size: 18px; }
+  .empty p { margin: 0 0 8px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .empty ul { text-align: left; display: inline-block; margin: 8px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.7; padding-left: 18px; }
+
+  .file-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .file-head-main { min-width: 0; flex: 1 1 320px; }
+  .title-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .title-row h2 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 3px; overflow-wrap: anywhere; }
+  .meta .mono { color: #c8cfe4; }
+  .meta.sub { color: var(--muted-2); font-size: 11.5px; }
+  .file-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: 14px; }
+  .tab {
+    background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer;
+    color: var(--muted); padding: 9px 14px; font-weight: 700; font-size: 13px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  .editor-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 10px; }
+  .editor-toolbar .spacer { flex: 1 1 auto; }
+  .dirty-flag { font-size: 12px; font-weight: 600; margin-left: 4px; white-space: nowrap; }
+  .dirty-yes { color: var(--warn); }
+  .dirty-no { color: var(--muted-2); }
+  .dirty-saving { color: var(--accent); }
+
+  .banner {
+    border: 1px solid rgba(169,156,255,.4); background: rgba(124,108,255,.10); color: #d7d2ff;
+    border-radius: 10px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .banner.warn { border-color: rgba(251,191,36,.42); background: rgba(251,191,36,.08); color: #fde68a; }
+  .banner .btn { border-color: rgba(255,255,255,.18); background: rgba(0,0,0,.18); }
+  .conflict-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+  textarea#editor {
+    width: 100%; height: 50vh; min-height: 340px; resize: vertical; display: block; outline: none;
+    background: var(--panel-3); color: #dfe6f7; border: 1px solid var(--line); border-radius: 12px;
+    padding: 13px 14px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; tab-size: 2;
+    white-space: pre; overflow: auto;
+  }
+  textarea#editor:focus { border-color: rgba(169,156,255,.7); box-shadow: 0 0 0 3px rgba(124,108,255,.12); }
+  textarea#editor.bad { border-color: rgba(248,113,113,.55); }
+
+  .validation { margin-top: 14px; }
+  .val-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { font-size: 11.5px; color: #c3cbe0; background: rgba(255,255,255,.045); border: 1px solid var(--line-soft); border-radius: 999px; padding: 3px 9px; }
+  .val-months { color: var(--muted); font-size: 12px; margin: -2px 0 10px; }
+  .val-box { border-radius: 10px; padding: 9px 12px; font-size: 12.5px; margin-bottom: 8px; border: 1px solid var(--line); }
+  .val-box ul { margin: 5px 0 0; padding-left: 18px; line-height: 1.6; }
+  .val-box li { overflow-wrap: anywhere; }
+  .val-title { font-weight: 700; }
+  .val-errors { color: #fecaca; border-color: rgba(248,113,113,.38); background: rgba(248,113,113,.08); }
+  .val-warnings { color: #fde68a; border-color: rgba(251,191,36,.34); background: rgba(251,191,36,.06); }
+  .val-ok { color: #a7f3d0; border-color: rgba(52,211,153,.34); background: rgba(52,211,153,.07); }
+
+  /* ---------- revisions ---------- */
+  .rev-intro { color: var(--muted); font-size: 12.5px; margin: 12px 0 12px; line-height: 1.6; }
+  .rev-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); margin-bottom: 8px; }
+  .rev-row.active { border-color: rgba(169,156,255,.7); background: #161b2b; }
+  .rev-main { min-width: 0; }
+  .rev-time { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .rev-actions { display: flex; gap: 7px; flex: 0 0 auto; }
+  .rev-preview { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+  .rev-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+  .rev-preview-head h3 { margin: 0; font-size: 13px; }
+  .rev-preview pre { margin: 0; padding: 12px 14px; max-height: 46vh; overflow: auto; font-family: var(--mono); font-size: 12px; line-height: 1.5; color: #dfe6f7; background: var(--panel-3); white-space: pre; }
+  .rev-preview .validation { margin: 0; padding: 12px 14px; }
+  @media (max-width: 900px) {
+    .sidebar { flex-basis: 260px; width: 260px; }
+    .content { padding: 16px; }
+    .brand p { display: none; }
+  }
+  @media (max-width: 680px) {
+    .layout { flex-direction: column; }
+    .sidebar { flex: 0 0 auto; width: auto; max-height: 34vh; border-right: none; border-bottom: 1px solid var(--line); }
+    .head-actions { gap: 6px; }
+    .brand h1 { font-size: 13.5px; }
+  }
+
+  /* ---------- modal + toasts ---------- */
+  .modal { position: fixed; inset: 0; z-index: 60; background: rgba(4,6,10,.68); display: flex; align-items: center; justify-content: center; padding: 18px; backdrop-filter: blur(3px); }
+  .modal-card { width: min(760px, 100%); max-height: 84vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; }
+  .modal-head h2 { margin: 0; font-size: 15px; }
+  .modal-body { padding: 14px 16px 18px; }
+  .icon-btn { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; font-size: 16px; line-height: 1; }
+  .icon-btn:hover { border-color: rgba(169,156,255,.55); }
+  .backup-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid var(--line-soft); border-radius: 10px; margin-bottom: 7px; background: rgba(255,255,255,.02); }
+  .backup-main { min-width: 0; }
+  .backup-name { font-size: 12px; color: #d7deef; overflow-wrap: anywhere; }
+  .field input[type="file"] { padding: 6px 7px; font-family: inherit; font-size: 12px; }
+  #uploadText {
+    width: 100%; height: 190px; min-height: 120px; resize: vertical; display: block; outline: none;
+    background: var(--panel-3); color: #dfe6f7; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre; overflow: auto;
+  }
+  #uploadText:focus { border-color: rgba(169,156,255,.7); }
+  .field select {
+    width: 100%; background: var(--panel-3); color: var(--text); border: 1px solid var(--line);
+    border-radius: 9px; padding: 8px 10px; font-family: var(--mono); font-size: 12px; outline: none;
+  }
+  .field select:focus { border-color: var(--accent); }
+  .history-card { width: min(860px, 100%); }
+  .history-tabs { margin-top: 10px; }
+  .htab-body { padding-top: 12px; }
+  .hgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hgrid .wide { grid-column: 1 / -1; }
+  @media (max-width: 680px) { .hgrid { grid-template-columns: 1fr; } .hgrid .wide { grid-column: auto; } }
+  .history-text {
+    width: 100%; height: 180px; min-height: 120px; resize: vertical; display: block; outline: none;
+    background: var(--panel-3); color: #dfe6f7; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font-family: var(--mono); font-size: 12px; line-height: 1.5; white-space: pre; overflow: auto;
+  }
+  .history-text:focus { border-color: rgba(169,156,255,.7); }
+  .history-dest, .history-pending {
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; margin-bottom: 10px;
+    font-size: 12.5px; line-height: 1.55; background: rgba(255,255,255,.02);
+  }
+  .history-dest strong { color: #d7d2ff; }
+  .history-pending { border-color: rgba(251,191,36,.42); background: rgba(251,191,36,.07); color: #fde68a; }
+  .pending-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 5px 0; }
+  .history-preview { margin-top: 12px; }
+  .history-preview pre { margin: 6px 0 0; padding: 9px 11px; max-height: 190px; overflow: auto; border: 1px solid var(--line-soft); border-radius: 9px; background: var(--panel-3); color: #dfe6f7; font-family: var(--mono); font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .history-preview .val-chips { margin-top: 8px; }
+  .history-preview .val-box { margin-top: 8px; }
+  .modal-note { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  .upload-help { margin: 6px 0 0; color: var(--muted-2); font-size: 11.5px; line-height: 1.5; }
+  #toastWrap { position: fixed; right: 18px; bottom: 18px; z-index: 80; display: flex; flex-direction: column; gap: 8px; max-width: min(440px, calc(100vw - 36px)); pointer-events: none; }
+  .toast {
+    pointer-events: auto; padding: 10px 13px; border-radius: 11px; font-size: 12.5px; line-height: 1.45;
+    background: #171c2b; border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    box-shadow: 0 12px 32px rgba(0,0,0,.45); overflow-wrap: anywhere; animation: toastIn .18s ease-out;
+  }
+  .toast.success { border-left-color: var(--ok); }
+  .toast.error { border-left-color: var(--err); }
+  .toast.info { border-left-color: var(--accent); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">N</div>
+    <div>
+      <h1>Mothtune Cloud Save Manager</h1>
+      <p>Local-only editor for the sync files in your Google Drive app folder</p>
+    </div>
+  </div>
+  <div class="head-actions">
+    <span id="connPill" class="pill pill-checking">Checking…</span>
+    <button type="button" class="btn" id="btnHistory" title="Archive plays, migrate a device file, or add plays to the History archive">History archive…</button>
+    <button type="button" class="btn" id="btnSettings">Credentials</button>
+    <button type="button" class="btn" id="btnBackups">Backups</button>
+    <button type="button" class="btn primary" id="btnRefresh">Refresh</button>
+  </div>
+</header>
+
+<section id="settingsPanel" class="settings hidden" aria-label="Google credentials">
+  <h2>Google Drive connection</h2>
+  <p class="lead">Point the manager at your Google OAuth <strong>Desktop app</strong> client secrets file and a token file. By default it uses Mothtune's own files, so it works immediately if Mothtune is signed in on this PC.</p>
+  <div class="cfg-grid">
+    <div class="field">
+      <label for="cfgClient">Client secrets JSON path</label>
+      <input id="cfgClient" type="text" spellcheck="false" autocomplete="off" placeholder="C:\Users\you\AppData\Roaming\Mothtune\google-client.json">
+    </div>
+    <div class="field">
+      <label for="cfgToken">Token JSON path (refresh_token)</label>
+      <input id="cfgToken" type="text" spellcheck="false" autocomplete="off" placeholder="C:\Users\you\AppData\Roaming\Mothtune\google-token.json">
+    </div>
+  </div>
+  <div class="cfg-actions">
+    <button type="button" class="btn primary" id="btnSaveSettings">Save &amp; test</button>
+    <button type="button" class="btn" id="btnSignIn">Sign in with Google</button>
+    <button type="button" class="btn" id="btnSettingsCheck">Check status</button>
+    <button type="button" class="btn ghost small" id="btnUseDefaults">Use Mothtune defaults</button>
+    <button type="button" class="btn ghost small" id="btnCloseSettings">Hide</button>
+  </div>
+  <div id="settingsStatus" class="cfg-status"></div>
+  <div class="cfg-note">
+    The manager listens only on <code>127.0.0.1</code>. Credential files are read locally and only exchanged with Google's OAuth endpoint; no file contents leave this PC except the sync files you save to your own Drive.
+    <div id="cfgDefaults" style="margin-top:6px"></div>
+    <div id="settingsDataDir"></div>
+  </div>
+</section>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="side-head">
+      <div>
+        <h2>Cloud sync files</h2>
+        <p>Google Drive · hidden <span class="mono">appDataFolder</span></p>
+      </div>
+      <button type="button" class="icon-btn" id="btnSidebarRefresh" title="Refresh files" aria-label="Refresh files">↻</button>
+    </div>
+    <button type="button" class="btn small upload-btn" id="btnUpload" title="Create a new sync file in Google Drive from a local file or from clipboard text">＋ Upload / restore file…</button>
+    <div id="fileList" class="file-list"></div>
+  </aside>
+
+  <section class="content" id="content">
+    <div id="emptyState" class="empty">
+      <div class="empty-icon" aria-hidden="true">☁</div>
+      <h2 id="emptyTitle">Select a sync file</h2>
+      <div id="emptyText">
+        <p>Pick a <code>mothtune-*.json</code> file on the left to inspect, validate and repair it.</p>
+        <p class="muted">Each Mothtune installation writes its own <code>mothtune-&lt;device-id&gt;.json</code> and imports the others on its next sync. A local backup is kept before every write.</p>
+        <ul>
+          <li><strong>Validate</strong> checks the structure Mothtune's Rust engine expects.</li>
+          <li><strong>Save to Drive</strong> refuses files with errors unless you confirm.</li>
+          <li><strong>Revisions</strong> can be viewed and loaded back into the editor to restore older content.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="detailPane" class="hidden">
+      <div class="file-head">
+        <div class="file-head-main">
+          <div class="title-row"><h2 id="detailTitle"></h2><span id="detailBadge" class="badge"></span></div>
+          <div id="detailMeta" class="meta"></div>
+          <div id="detailSub" class="meta sub"></div>
+        </div>
+        <div class="file-actions">
+          <button type="button" class="btn small" id="btnDownload" title="Download the editor content as JSON">Download</button>
+          <button type="button" class="btn small" id="btnReload">Reload from Drive</button>
+          <button type="button" class="btn small danger" id="btnDelete">Delete file…</button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="File views">
+        <button type="button" class="tab active" data-tab="editor" role="tab">Editor</button>
+        <button type="button" class="tab" data-tab="revisions" role="tab">Revisions</button>
+      </div>
+
+      <div id="editorTab">
+        <div class="editor-toolbar">
+          <button type="button" class="btn small" id="btnValidate">Validate</button>
+          <button type="button" class="btn small" id="btnFormat" title="Pretty-print JSON">Format</button>
+          <button type="button" class="btn small" id="btnMinify" title="Compact JSON">Minify</button>
+          <span id="dirtyFlag" class="dirty-flag"></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn primary" id="btnSave">Save to Drive</button>
+        </div>
+        <div id="revisionBanner" class="banner hidden"></div>
+        <div id="conflictBar" class="banner warn hidden"></div>
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Sync file JSON"></textarea>
+        <div id="validationBox" class="validation"></div>
+      </div>
+
+      <div id="revisionsTab" class="hidden">
+        <p class="rev-intro">Google Drive keeps earlier revisions of this file. Open one to look at it, or load it into the editor and save to put that content back on Drive (a local backup is taken first).</p>
+        <div id="revisionsList"></div>
+        <div id="revisionPreview" class="rev-preview hidden">
+          <div class="rev-preview-head">
+            <h3 id="revPrevTitle"></h3>
+            <div class="file-actions">
+              <button type="button" class="btn small" id="btnRevPrevDownload">Download</button>
+              <button type="button" class="btn small primary" id="btnRevPrevLoad">Load in editor</button>
+            </div>
+          </div>
+          <pre id="revPrevText"></pre>
+          <div id="revPrevVal" class="validation"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="historyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+  <div class="modal-card history-card">
+    <div class="modal-head">
+      <h2 id="historyTitle">History archive</h2>
+      <button type="button" class="icon-btn" id="btnCloseHistory" aria-label="Close History tools">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-note">History is a synthetic archive file that no installation owns, so sync never overwrites it. It holds play counts only (no ratings, resets or playlists), and every device imports its numbers on the next sync. Every write is backed up locally first.</p>
+      <div id="historyDest" class="history-dest">Loading History archive…</div>
+      <div id="historyPending" class="history-pending hidden"></div>
+      <div class="tabs history-tabs" role="tablist" aria-label="History tools">
+        <button type="button" class="tab active" data-htab="add" role="tab">Add plays</button>
+        <button type="button" class="tab" data-htab="import" role="tab">CSV / JSON import</button>
+        <button type="button" class="tab" data-htab="migrate" role="tab">Migrate device</button>
+      </div>
+
+      <div id="hAddTab" class="htab-body">
+        <p class="modal-note">Add plays by track and month. Counts are summed into existing History records for the same track + month; negative values are kept as corrections and zero totals are dropped.</p>
+        <div class="hgrid">
+          <div class="field">
+            <label for="hAddUuid">Track UUID</label>
+            <input id="hAddUuid" type="text" spellcheck="false" autocomplete="off" placeholder="00000000-0000-4000-8000-000000000000">
+          </div>
+          <div class="field">
+            <label for="hAddPath">Path (used when there is no UUID)</label>
+            <input id="hAddPath" type="text" spellcheck="false" autocomplete="off" placeholder="Artist/Album/Track.flac">
+          </div>
+          <div class="field">
+            <label for="hAddTitle">Title (optional)</label>
+            <input id="hAddTitle" type="text" spellcheck="false" autocomplete="off" placeholder="Track title">
+          </div>
+          <div class="field">
+            <label for="hAddMonth">Month</label>
+            <input id="hAddMonth" type="text" spellcheck="false" autocomplete="off" placeholder="2026-12 or undated">
+          </div>
+          <div class="field">
+            <label for="hAddPlays">Plays (may be negative)</label>
+            <input id="hAddPlays" type="text" inputmode="numeric" autocomplete="off" placeholder="1">
+          </div>
+        </div>
+        <div class="cfg-actions">
+          <button type="button" class="btn" id="btnAddPreview">Preview</button>
+          <button type="button" class="btn primary" id="btnAddApply">Add to History</button>
+        </div>
+        <div id="hAddPreview" class="history-preview"></div>
+      </div>
+
+      <div id="hImportTab" class="htab-body hidden">
+        <p class="modal-note">Paste CSV like <code>uuid,path,title,month,plays</code> (month is <code>YYYY-MM</code> or <code>undated</code>) or a JSON array of such records, or pick a local file. Counts are summed into existing History records for the same track + month.</p>
+        <div class="hgrid">
+          <div class="field wide">
+            <label for="hImportFile">Pick a CSV or JSON file (optional — fills the text below)</label>
+            <input id="hImportFile" type="file" accept=".csv,.json,.txt,text/csv,application/json,text/plain">
+          </div>
+          <div class="field">
+            <label for="hImportFormat">Format</label>
+            <select id="hImportFormat">
+              <option value="auto">Auto-detect (JSON if it starts with [ or {, else CSV)</option>
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px">
+          <label for="hImportText">CSV or JSON content</label>
+          <textarea id="hImportText" class="history-text" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="uuid,path,title,month,plays&#10;00000000-0000-4000-8000-000000000000,Artist/Album/Track.flac,Track,2026-12,1"></textarea>
+        </div>
+        <div class="cfg-actions">
+          <button type="button" class="btn" id="btnImportPreview">Preview</button>
+          <button type="button" class="btn primary" id="btnImportApply">Import into History</button>
+        </div>
+        <div id="hImportPreview" class="history-preview"></div>
+      </div>
+
+      <div id="hMigrateTab" class="htab-body hidden">
+        <p class="modal-note">Migrate only the play records of a device sync file into History, then <strong>delete that source file from Drive</strong>. Ratings, resets and playlists are not copied. Both files are backed up locally first. If deleting the source fails, History is restored (or a pending retry is kept).</p>
+        <div class="val-box val-warnings" style="margin-top:0">Only migrate an installation that has been retired and will never sync again. <strong>The old RedmiA5 (id 5595d041-…) is retired and must never sync or be reinstalled.</strong> If an old-version device starts again before updating, it can recreate its file and those plays would be counted twice (History + the reappeared file).</div>
+        <div class="field">
+          <label for="hMigrateSource">Source device file to migrate and delete</label>
+          <select id="hMigrateSource"></select>
+        </div>
+        <div class="cfg-actions">
+          <button type="button" class="btn" id="btnMigratePreview">Preview migration</button>
+          <button type="button" class="btn danger" id="btnMigrateApply">Migrate plays &amp; delete source</button>
+        </div>
+        <div id="hMigratePreview" class="history-preview"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="backupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="backupTitle">Local backups</h2>
+      <button type="button" class="icon-btn" id="btnCloseBackups" aria-label="Close backups">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted small" style="margin:0 0 10px">A copy of the Drive file is saved here before every save, overwrite and delete. Folder: <span id="backupDir" class="mono"></span></p>
+      <div id="backupList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="uploadModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="uploadTitle">Upload / restore a sync file</h2>
+      <button type="button" class="icon-btn" id="btnCloseUpload" aria-label="Close upload">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-note">Creates a new <code>mothtune-&lt;device-id&gt;.json</code> in Google Drive's hidden app data folder — for example from a local backup, or a revision you downloaded earlier. Existing files are never overwritten; a conflict is reported instead.</p>
+      <div class="field" style="margin-bottom:10px">
+        <label for="uploadName">Drive file name</label>
+        <input id="uploadName" type="text" spellcheck="false" autocomplete="off" placeholder="mothtune-00000000-0000-4000-8000-000000000000.json">
+        <div class="upload-help">Must be <code>mothtune-&lt;device-id&gt;.json</code> and match the JSON's <code>device.id</code>.</div>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label for="uploadFile">Pick a local JSON file (optional — fills in the content and name)</label>
+        <input id="uploadFile" type="file" accept=".json,application/json">
+      </div>
+      <div class="field">
+        <label for="uploadText">File content (JSON)</label>
+        <textarea id="uploadText" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="JSON content to upload"></textarea>
+      </div>
+      <div id="uploadValidation" class="validation"></div>
+      <div class="cfg-actions">
+        <button type="button" class="btn primary" id="btnUploadSubmit">Upload to Drive</button>
+        <button type="button" class="btn" id="btnUploadCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap" aria-live="polite"></div>
+
+<script>
+"use strict";
+const TOKEN = "__MANAGER_TOKEN__";
+const $ = (id) => document.getElementById(id);
+const editor = $("editor");
+
+const state = {
+  status: null,
+  files: [],
+  selectedId: null,
+  detail: null,
+  baseModifiedTime: null,
+  dirty: false,
+  saving: false,
+  validation: null,
+  tab: "editor",
+  revisions: null,
+  revisionPreview: null,
+  revisionLoadedFrom: null,
+  conflict: null,
+  validateSeq: 0,
+  validateTimer: null,
+  detailSeq: 0,
+  revisionsSeq: 0,
+  revViewSeq: 0,
+  loadFilesSeq: 0,
+  uploadTimer: null,
+  uploadSeq: 0,
+  uploading: false,
+  history: null,
+  historyChoice: null,
+  historyBusy: false,
+  historyPreview: { add: null, import: null, migrate: null },
+};
+
+/* ---------- tiny DOM / format helpers ---------- */
+function esc(value) {
+  return String(value === null || value === undefined ? "" : value).replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+function shortId(value) { return value ? String(value).slice(0, 8) : ""; }
+function nfmt(n) { const x = Number(n || 0); return Number.isFinite(x) ? x.toLocaleString() : String(n); }
+function tracksLabel(n) { n = Number(n || 0); return nfmt(n) + (n === 1 ? " track" : " tracks"); }
+function fmtDate(value) {
+  if (value === null || value === undefined || value === "") return "—";
+  const d = typeof value === "number" ? new Date(value) : new Date(String(value));
+  if (isNaN(d.getTime())) return String(value);
+  return d.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+function fmtSize(n) {
+  if (n === null || n === undefined || n === "") return "—";
+  const x = Number(n);
+  if (!Number.isFinite(x) || x < 0) return "—";
+  if (x < 1024) return x + " B";
+  if (x < 1024 * 1024) return (x / 1024).toFixed(1) + " KB";
+  return (x / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+/* ---------- toasts ---------- */
+function toast(message, kind) {
+  const wrap = $("toastWrap");
+  const el = document.createElement("div");
+  el.className = "toast " + (kind || "info");
+  el.textContent = String(message);
+  wrap.appendChild(el);
+  const life = kind === "error" ? 9000 : 4500;
+  setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(6px)"; el.style.transition = "opacity .2s, transform .2s"; }, life - 250);
+  setTimeout(() => el.remove(), life);
+}
+function handleError(err, context) {
+  const text = (context ? context + ": " : "") + (err && err.message ? err.message : String(err));
+  toast(text, "error");
+  return text;
+}
+
+/* ---------- API wrapper ---------- */
+async function api(path, opts) {
+  opts = opts || {};
+  const headers = { "X-Cloud-Manager-Token": TOKEN };
+  let body;
+  if (opts.body !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(opts.body); }
+  let res;
+  try {
+    res = await fetch(path, { method: opts.method || "GET", headers, body, cache: "no-store" });
+  } catch (e) {
+    const err = new Error("Cannot reach the local manager. Is cloud_manager.py still running?");
+    err.network = true;
+    throw err;
+  }
+  let data = null;
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("application/json")) { try { data = await res.json(); } catch (e) { data = null; } }
+  if (!res.ok) {
+    const msg = (data && data.error) || ("Request failed (HTTP " + res.status + ")");
+    const err = new Error(msg);
+    err.status = res.status;
+    err.data = data || {};
+    throw err;
+  }
+  return data !== null ? data : res;
+}
+async function apiBlob(path) {
+  let res;
+  try { res = await fetch(path, { headers: { "X-Cloud-Manager-Token": TOKEN }, cache: "no-store" }); }
+  catch (e) { throw new Error("Cannot reach the local manager. Is cloud_manager.py still running?"); }
+  if (!res.ok) {
+    let msg = "Download failed (HTTP " + res.status + ")";
+    try { const data = await res.json(); if (data && data.error) msg = data.error; } catch (e) { /* ignore */ }
+    throw new Error(msg);
+  }
+  return await res.blob();
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+
+/* ---------- connection status / settings ---------- */
+function setConn(kind, text, title) {
+  const p = $("connPill");
+  p.className = "pill pill-" + kind;
+  p.textContent = text;
+  p.title = title || "";
+}
+function renderSettings(st) {
+  if (!st) return;
+  const c = $("cfgClient"), t = $("cfgToken");
+  if (document.activeElement !== c) c.value = st.client_file || "";
+  if (document.activeElement !== t) t.value = st.token_file || "";
+  const lines = [];
+  if (st.client_valid) lines.push(`<div class="ok-line">✓ Client secrets: valid (${esc(st.client_kind || "desktop")} client)</div>`);
+  else if (st.client_error) lines.push(`<div class="err-line">✕ Client secrets: ${esc(st.client_error)}</div>`);
+  if (st.token_has_refresh) lines.push(`<div class="ok-line">✓ Token file: refresh token found</div>`);
+  else if (st.token_error) lines.push(`<div class="err-line">✕ Token file: ${esc(st.token_error)}</div>`);
+  if (st.ok) lines.push(`<div class="ok-line">✓ Connected to Google Drive (app data folder only)</div>`);
+  else if (st.error) lines.push(`<div class="err-line">✕ Google sign-in: ${esc(st.error)}</div>`);
+  $("settingsStatus").innerHTML = lines.join("") || `<div class="muted">No status yet.</div>`;
+  $("cfgDefaults").textContent = "Defaults: " + (st.default_client_file || "—") + " and " + (st.default_token_file || "—");
+  $("settingsDataDir").textContent = "Manager config & backups: " + (st.data_dir || "—");
+}
+function openSettings(open) {
+  const panel = $("settingsPanel");
+  const show = open === undefined ? panel.classList.contains("hidden") : !!open;
+  panel.classList.toggle("hidden", !show);
+  if (show && state.status) renderSettings(state.status);
+  else if (show) renderSettings({
+    client_file: "", token_file: "", default_client_file: "", default_token_file: "", data_dir: "",
+    client_exists: false, token_exists: false, client_valid: false, token_has_refresh: false,
+  });
+}
+async function loadStatus() {
+  setConn("checking", "Checking…");
+  try {
+    const st = await api("/api/status");
+    state.status = st;
+    renderSettings(st);
+    if (st.ok) setConn("ok", "Connected", "Connected to Google Drive's app data folder");
+    else setConn("err", "Not connected", st.error || "See Credentials");
+    return st;
+  } catch (err) {
+    setConn("err", "Manager offline", err.message);
+    $("settingsStatus").innerHTML = `<div class="err-line">✕ ${esc(err.message)}</div>`;
+    return null;
+  }
+}
+
+/* ---------- file list ---------- */
+function renderFileList() {
+  const list = $("fileList");
+  if (!state.files.length) {
+    list.innerHTML = `<div class="empty-side">No <code>mothtune-*.json</code> sync files were found in this Google account's app data folder.<br><br>Sync once in Mothtune (Settings → Play counts &amp; sync) to create one, or use <strong>Upload / restore file…</strong> above to put a saved copy back.</div>`;
+    return;
+  }
+  list.innerHTML = state.files.map((f) => {
+    const v = f.validation || {};
+    const s = v.summary || {};
+    const dev = (s.device && s.device.name) ? s.device.name : "Unknown device";
+    const active = f.id === state.selectedId;
+    const errN = (v.errors || []).length;
+    const stats = [];
+    if (typeof s.tracks === "number") stats.push(tracksLabel(s.tracks));
+    if (typeof s.total_plays === "number") stats.push(nfmt(s.total_plays) + (s.total_plays === 1 ? " play" : " plays"));
+    if (typeof s.ratings === "number") stats.push(nfmt(s.ratings) + (s.ratings === 1 ? " rating" : " ratings"));
+    if (typeof s.playlists_active === "number") {
+      let p = nfmt(s.playlists_active) + (s.playlists_active === 1 ? " playlist" : " playlists");
+      if (s.playlists_deleted) p += " (+" + nfmt(s.playlists_deleted) + " deleted)";
+      stats.push(p);
+    }
+    const badge = (f.is_history ? `<span class="badge badge-history">History archive</span>` : "") + (f.valid
+      ? `<span class="badge badge-ok">valid</span>`
+      : `<span class="badge badge-err">${errN ? esc(errN + (errN === 1 ? " error" : " errors")) : "invalid"}</span>`);
+    return `<button type="button" class="file-card${active ? " active" : ""}" data-id="${esc(f.id)}">
+      <div class="fc-top"><span class="fc-dev">${esc(dev)}</span><span class="fc-badges">${badge}</span></div>
+      <div class="fc-name" title="${esc(f.name)}">${esc(f.name)}</div>
+      <div class="fc-stats">${stats.length ? esc(stats.join(" · ")) : "No summary available"}</div>
+      <div class="fc-time">Modified ${esc(fmtDate(f.modifiedTime))}</div>
+    </button>`;
+  }).join("");
+}
+async function refreshListQuietly() {
+  const seq = ++state.loadFilesSeq;
+  try {
+    const data = await api("/api/files");
+    if (seq !== state.loadFilesSeq) return;
+    state.files = data.files || [];
+    renderFileList();
+    refreshPendingBadge();
+  } catch (err) { /* non-fatal background refresh */ }
+}
+async function refreshPendingBadge() {
+  try {
+    const data = await api("/api/history/pending");
+    const n = (data.pending || []).length;
+    $("btnHistory").textContent = n ? `History archive… (${n} pending)` : "History archive…";
+    $("btnHistory").title = n ? `${n} pending migration${n === 1 ? "" : "s"} — open to retry` : "Archive plays, migrate a device file, or add plays to the History archive";
+  } catch (err) { /* ignore */ }
+}
+async function loadFilesWithToast() {
+  const seq = ++state.loadFilesSeq;
+  $("btnRefresh").disabled = true;
+  $("btnSidebarRefresh").disabled = true;
+  try {
+    const data = await api("/api/files");
+    if (seq !== state.loadFilesSeq) return;
+    state.files = data.files || [];
+    if (state.selectedId && !state.files.some((f) => f.id === state.selectedId)) closeDetail();
+    renderFileList();
+    refreshPendingBadge();
+    toast("Loaded " + state.files.length + " sync " + (state.files.length === 1 ? "file" : "files") + " from Google Drive.", "success");
+  } catch (err) {
+    handleError(err, "Could not list Drive files");
+  } finally {
+    $("btnRefresh").disabled = false;
+    $("btnSidebarRefresh").disabled = false;
+  }
+}
+function defaultEmptyHtml() {
+  return `<p>Pick a <code>mothtune-*.json</code> file on the left to inspect, validate and repair it.</p>
+    <p class="muted">Each Mothtune installation writes its own <code>mothtune-&lt;device-id&gt;.json</code> and imports the others on its next sync. A local backup is kept before every write.</p>
+    <ul>
+      <li><strong>Validate</strong> checks the structure Mothtune's Rust engine expects.</li>
+      <li><strong>Save to Drive</strong> refuses files with errors unless you confirm.</li>
+      <li><strong>Revisions</strong> can be viewed and loaded back into the editor to restore older content.</li>
+      <li><strong>Upload / restore</strong> puts a saved copy or an older revision back as a new file when one was deleted.</li>
+    </ul>`;
+}
+function showEmpty(title, html) {
+  $("emptyTitle").textContent = title;
+  if (html === undefined) $("emptyText").innerHTML = defaultEmptyHtml();
+  else $("emptyText").innerHTML = html;
+  $("emptyState").classList.remove("hidden");
+  $("detailPane").classList.add("hidden");
+}
+
+/* ---------- validation rendering ---------- */
+function validationBodyHtml(v) {
+  const errors = (v && v.errors) || [];
+  const warnings = (v && v.warnings) || [];
+  let html = "";
+  if (errors.length) {
+    html += `<div class="val-box val-errors"><div class="val-title">${errors.length} ${errors.length === 1 ? "error" : "errors"} — fix before saving</div><ul>${errors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`;
+  }
+  if (warnings.length) {
+    html += `<div class="val-box val-warnings"><div class="val-title">${warnings.length} ${warnings.length === 1 ? "warning" : "warnings"}</div><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
+  }
+  if (!errors.length && v && v.ok) {
+    html += `<div class="val-box val-ok">✓ Valid — ${warnings.length ? "no blocking problems; review the warnings above." : "Mothtune will accept this file as written."}</div>`;
+  }
+  return html;
+}
+function validationHtml(v) {
+  if (!v) return "";
+  const s = v.summary || {};
+  const hasSummary = Object.keys(s).length > 0;
+  const chips = [];
+  if (hasSummary) {
+    if (s.tracks !== undefined && s.total_plays !== undefined) {
+      chips.push(`${tracksLabel(s.tracks)} · ${nfmt(s.total_plays)} ${Number(s.total_plays) === 1 ? "play" : "plays"} (${nfmt(s.records)} ${Number(s.records) === 1 ? "record" : "records"})`);
+    }
+    if (s.ratings !== undefined) chips.push(`${nfmt(s.ratings)} ${Number(s.ratings) === 1 ? "rating" : "ratings"}`);
+    if (s.resets !== undefined) chips.push(`${nfmt(s.resets)} ${Number(s.resets) === 1 ? "reset" : "resets"}`);
+    if (s.playlists_active !== undefined) chips.push(`${nfmt(s.playlists_active)} active ${Number(s.playlists_active) === 1 ? "playlist" : "playlists"}`);
+    if (s.playlists_deleted) chips.push(`${nfmt(s.playlists_deleted)} deleted ${Number(s.playlists_deleted) === 1 ? "tombstone" : "tombstones"}`);
+    if (s.playlist_items !== undefined && s.playlists_active) chips.push(`${nfmt(s.playlist_items)} ${Number(s.playlist_items) === 1 ? "entry" : "entries"} in playlists`);
+    if (s.device && s.device.name) chips.push(`Device: ${s.device.name} (${shortId(s.device.id || "") || "?"})`);
+    if (s.exported_at_text) chips.push(`Exported ${s.exported_at_text}`);
+    if (s.version !== undefined && s.version !== null) chips.push(`Format ${String(s.format || "?")} v${s.version}`);
+  }
+  let html = "";
+  if (chips.length) html += `<div class="val-chips">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
+  const months = s.months || {};
+  const monthKeys = Object.keys(months);
+  if (monthKeys.length) {
+    html += `<div class="val-months">Plays by month — ${esc(monthKeys.map((m) => m + ": " + nfmt(months[m])).join(" · "))}</div>`;
+  }
+  html += validationBodyHtml(v);
+  return html;
+}
+function renderValidation(v) {
+  $("validationBox").innerHTML = validationHtml(v);
+  editor.classList.toggle("bad", !!(v && !v.ok));
+  updateDetailBadge(v);
+}
+function updateDetailBadge(v) {
+  const b = $("detailBadge");
+  if (!v) { b.className = "badge"; b.textContent = ""; return; }
+  if (v.ok) { b.className = "badge badge-ok"; b.textContent = "valid"; return; }
+  const n = (v.errors || []).length;
+  b.className = "badge badge-err";
+  b.textContent = n ? (n + (n === 1 ? " error" : " errors")) : "invalid";
+}
+function updateDetailHeader() {
+  const d = state.detail;
+  if (!d) return;
+  const meta = d.meta || {};
+  const fmt = state.validation && state.validation.summary && state.validation.summary.format;
+  const s = (state.validation && state.validation.summary) || {};
+  const dev = (s.device && s.device.name) || d.deviceName || "Sync file";
+  $("detailTitle").textContent = dev;
+  $("detailMeta").innerHTML = `<span class="mono">${esc(meta.name || "")}</span><span class="dot">·</span>Modified ${esc(fmtDate(meta.modifiedTime))}<span class="dot">·</span>${esc(fmtSize(meta.size))}${fmt ? `<span class="dot">·</span>${esc(String(fmt))}` : ""}`;
+  const sub = [];
+  if (meta.id) sub.push(`Drive file ${esc(shortId(meta.id))}…`);
+  if (s.device && s.device.id) sub.push(`device ${esc(shortId(s.device.id))}…`);
+  const mime = meta.mimeType && meta.mimeType !== "application/json" ? ` · ${esc(meta.mimeType)}` : "";
+  $("detailSub").innerHTML = sub.join(" · ") + mime;
+}
+function updateDirtyUi() {
+  const has = !!state.detail;
+  const save = $("btnSave");
+  save.disabled = !has || !state.dirty || state.saving;
+  save.textContent = state.saving ? "Saving…" : "Save to Drive";
+  const flag = $("dirtyFlag");
+  if (!has) { flag.textContent = ""; flag.className = "dirty-flag"; }
+  else if (state.saving) { flag.textContent = "Saving…"; flag.className = "dirty-flag dirty-saving"; }
+  else if (state.dirty) { flag.textContent = "● Unsaved changes"; flag.className = "dirty-flag dirty-yes"; }
+  else { flag.textContent = "No unsaved changes"; flag.className = "dirty-flag dirty-no"; }
+}
+/* ---------- detail pane: open / close ---------- */
+function resetDetailState() {
+  state.detail = null;
+  state.baseModifiedTime = null;
+  state.dirty = false;
+  state.saving = false;
+  state.validation = null;
+  state.revisions = null;
+  state.revisionPreview = null;
+  state.revisionLoadedFrom = null;
+  state.conflict = null;
+  state.tab = "editor";
+  editor.value = "";
+  editor.classList.remove("bad");
+  $("validationBox").innerHTML = "";
+  $("revisionBanner").classList.add("hidden");
+  $("revisionBanner").innerHTML = "";
+  $("conflictBar").classList.add("hidden");
+  $("conflictBar").innerHTML = "";
+  $("revisionsList").innerHTML = "";
+  $("revisionPreview").classList.add("hidden");
+  updateDirtyUi();
+}
+function closeDetail() {
+  state.detailSeq++;
+  state.selectedId = null;
+  resetDetailState();
+  renderFileList();
+  showEmpty("Select a sync file");
+}
+async function openFile(id) {
+  const seq = ++state.detailSeq;
+  resetDetailState();
+  state.selectedId = id;
+  renderFileList();
+  showEmpty("Loading…", "<p>Fetching the latest version from Google Drive.</p>");
+  try {
+    const d = await api("/api/files/" + encodeURIComponent(id));
+    if (seq !== state.detailSeq) return;
+    state.detail = d;
+    state.baseModifiedTime = d.meta.modifiedTime || null;
+    state.validation = d.validation;
+    state.saving = false;
+    state.dirty = false;
+    editor.value = d.text || "";
+    editor.scrollTop = 0;
+    $("emptyState").classList.add("hidden");
+    $("detailPane").classList.remove("hidden");
+    setTab("editor");
+    updateDetailHeader();
+    renderValidation(state.validation);
+    updateDirtyUi();
+    $("content").scrollTop = 0;
+  } catch (err) {
+    if (seq !== state.detailSeq) return;
+    state.selectedId = null;
+    resetDetailState();
+    renderFileList();
+    showEmpty("Could not open the file", `<p class="err-line">✕ ${esc(err.message)}</p><p class="muted">Close this message and pick the file again, or press Refresh.</p>`);
+    handleError(err, "Could not open the file");
+  }
+}
+async function reloadDetailFromDrive(quiet) {
+  if (!state.selectedId) return;
+  const id = state.selectedId;
+  const hadDirty = state.dirty;
+  if (hadDirty && !quiet && !confirm("Discard your unsaved edits and reload the version currently on Google Drive?")) return;
+  await openFile(id);
+  if (state.detail && !quiet) toast("Reloaded from Google Drive.", "info");
+}
+
+/* ---------- banners ---------- */
+function hideConflictBar() {
+  $("conflictBar").classList.add("hidden");
+  $("conflictBar").innerHTML = "";
+}
+function showConflictBar(data) {
+  state.conflict = data || {};
+  const bar = $("conflictBar");
+  const remote = data && data.remote_modified_time ? fmtDate(data.remote_modified_time) : "a newer version";
+  bar.innerHTML = `<div><strong>File changed on Drive.</strong> Google Drive now has ${esc(remote)} — newer than the version you loaded. Your edits are still in the editor.</div>
+    <div class="conflict-actions">
+      <button type="button" class="btn small danger" id="btnConflictForce">Overwrite Drive with mine</button>
+      <button type="button" class="btn small" id="btnConflictReload">Reload Drive version</button>
+      <button type="button" class="btn small ghost" id="btnConflictKeep">Keep editing</button>
+    </div>`;
+  bar.classList.remove("hidden");
+  $("btnConflictForce").addEventListener("click", () => {
+    if (!confirm("Overwrite the newer version on Google Drive with your version?\n\nA local backup of the current Drive version is saved first.")) return;
+    hideConflictBar();
+    saveFile({ force: true });
+  });
+  $("btnConflictReload").addEventListener("click", async () => {
+    if (!confirm("Discard your unsaved edits and load the version that is now on Google Drive?")) return;
+    hideConflictBar();
+    const id = state.selectedId;
+    await openFile(id);
+    if (state.detail) toast("Reloaded the version now on Google Drive.", "info");
+  });
+  $("btnConflictKeep").addEventListener("click", () => {
+    hideConflictBar();
+    state.conflict = null;
+    toast("Kept your edits. Saving again will warn about the conflict again.", "info");
+  });
+}
+function renderRevisionBanner() {
+  const el = $("revisionBanner");
+  const info = state.revisionLoadedFrom;
+  if (!state.detail || !info) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+  const when = info.modifiedTime ? fmtDate(info.modifiedTime) : ("revision " + shortId(info.rid) + "…");
+  el.innerHTML = `<div><strong>Older revision loaded</strong> (${esc(when)}). Saving will replace the version currently on Drive; a local backup is kept first.</div>
+    <button type="button" class="btn small" id="btnRevDiscard">Discard and reload Drive version</button>`;
+  el.classList.remove("hidden");
+  $("btnRevDiscard").addEventListener("click", async () => {
+    if (!confirm("Discard the loaded revision and reload the version currently on Google Drive?")) return;
+    const id = state.selectedId;
+    await openFile(id);
+    if (state.detail) toast("Reloaded the version now on Google Drive.", "info");
+  });
+}
+
+/* ---------- tabs / revisions ---------- */
+function setTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  $("editorTab").classList.toggle("hidden", tab !== "editor");
+  $("revisionsTab").classList.toggle("hidden", tab !== "revisions");
+  if (tab === "revisions") loadRevisions();
+}
+async function loadRevisions() {
+  if (!state.selectedId || !state.detail) return;
+  const fid = state.selectedId;
+  const seq = ++state.revisionsSeq;
+  state.revisionPreview = null;
+  state.revViewSeq++;
+  $("revisionPreview").classList.add("hidden");
+  $("revisionsList").innerHTML = `<div class="empty-side">Loading revisions from Google Drive…</div>`;
+  try {
+    const data = await api("/api/files/" + encodeURIComponent(fid) + "/revisions");
+    if (seq !== state.revisionsSeq || fid !== state.selectedId) return;
+    state.revisions = data.revisions || [];
+    renderRevisions();
+  } catch (err) {
+    if (seq !== state.revisionsSeq || fid !== state.selectedId) return;
+    state.revisions = null;
+    $("revisionsList").innerHTML = `<div class="val-box val-errors">Could not load revisions: ${esc(err.message)}<br><span class="small">Click the Revisions tab again to retry.</span></div>`;
+  }
+}
+function renderRevisions() {
+  const list = $("revisionsList");
+  const revs = state.revisions || [];
+  if (!revs.length) {
+    list.innerHTML = `<div class="empty-side">Google Drive reported no revisions for this file.</div>`;
+    return;
+  }
+  list.innerHTML = revs.map((r, idx) => {
+    const active = state.revisionPreview && state.revisionPreview.rid === r.id;
+    return `<div class="rev-row${active ? " active" : ""}" data-rid="${esc(r.id)}">
+      <div class="rev-main">
+        <div class="rev-time">${esc(fmtDate(r.modifiedTime))}${idx === 0 ? ` <span class="badge badge-muted">latest</span>` : ""}</div>
+        <div class="muted small">${esc(fmtSize(r.size))} · <span class="mono">${esc(shortId(r.id))}…</span>${r.keepForever ? " · kept forever" : ""}</div>
+      </div>
+      <div class="rev-actions">
+        <button type="button" class="btn small" data-rev-action="view" data-rid="${esc(r.id)}">View</button>
+        <button type="button" class="btn small primary" data-rev-action="load" data-rid="${esc(r.id)}">Load in editor</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+async function viewRevision(rid) {
+  if (!state.selectedId) return;
+  const fid = state.selectedId;
+  const info = (state.revisions || []).find((r) => r.id === rid) || null;
+  const seq = ++state.revViewSeq;
+  const preview = $("revisionPreview");
+  preview.classList.remove("hidden");
+  $("revPrevTitle").textContent = "Loading revision…";
+  $("revPrevText").textContent = "";
+  $("revPrevVal").innerHTML = "";
+  $("btnRevPrevLoad").disabled = true;
+  $("btnRevPrevDownload").disabled = true;
+  try {
+    const d = await api("/api/files/" + encodeURIComponent(fid) + "/revisions/" + encodeURIComponent(rid));
+    if (seq !== state.revViewSeq || fid !== state.selectedId) return;
+    state.revisionPreview = { rid: rid, text: d.text, validation: d.validation, info: info };
+    $("revPrevTitle").textContent = "Revision from " + fmtDate(info && info.modifiedTime) + (info && info.size !== undefined ? " · " + fmtSize(info.size) : "");
+    $("revPrevText").textContent = d.text;
+    $("revPrevVal").innerHTML = validationHtml(d.validation);
+    $("btnRevPrevLoad").disabled = false;
+    $("btnRevPrevDownload").disabled = false;
+    renderRevisions();
+    preview.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (err) {
+    if (seq !== state.revViewSeq || fid !== state.selectedId) return;
+    $("revPrevTitle").textContent = "Could not load revision";
+    $("revPrevVal").innerHTML = `<div class="val-box val-errors">${esc(err.message)}</div>`;
+    handleError(err, "Could not load the revision");
+  }
+}
+async function loadRevisionIntoEditor(rid) {
+  if (!state.selectedId || !state.detail) return;
+  if (state.dirty && !confirm("Discard your unsaved edits and load this older revision into the editor?")) return;
+  const fid = state.selectedId;
+  const info = (state.revisions || []).find((r) => r.id === rid) || null;
+  let d;
+  try {
+    d = await api("/api/files/" + encodeURIComponent(fid) + "/revisions/" + encodeURIComponent(rid));
+  } catch (err) {
+    handleError(err, "Could not load the revision");
+    return;
+  }
+  if (fid !== state.selectedId || !state.detail) return;
+  editor.value = d.text || "";
+  editor.scrollTop = 0;
+  state.dirty = true;
+  state.conflict = null;
+  hideConflictBar();
+  state.revisionLoadedFrom = { rid: rid, modifiedTime: info && info.modifiedTime };
+  setTab("editor");
+  renderRevisionBanner();
+  updateDirtyUi();
+  try {
+    const v = await runValidationNow(editor.value);
+    if (fid !== state.selectedId) return;
+    state.validation = v;
+    renderValidation(v);
+    updateDetailHeader();
+  } catch (err) {
+    handleError(err, "Loaded the revision, but validation failed");
+  }
+  toast("Revision loaded into the editor. Click “Save to Drive” (or Ctrl+S) to restore it on Drive.", "info");
+}
+
+/* ---------- validation calls ---------- */
+async function runValidationNow(text) {
+  const filename = state.detail ? state.detail.meta.name : undefined;
+  return await api("/api/validate", { method: "POST", body: { text: text, filename: filename } });
+}
+function onEditorChanged() {
+  if (!state.detail) return;
+  state.dirty = true;
+  updateDirtyUi();
+  const mySeq = ++state.validateSeq;
+  const text = editor.value;
+  clearTimeout(state.validateTimer);
+  state.validateTimer = setTimeout(async () => {
+    try {
+      const v = await runValidationNow(text);
+      if (mySeq !== state.validateSeq) return;
+      state.validation = v;
+      renderValidation(v);
+    } catch (err) {
+      if (mySeq !== state.validateSeq) return;
+      $("validationBox").innerHTML = `<div class="val-box val-errors">Could not validate: ${esc(err.message)}</div>`;
+    }
+  }, 280);
+}
+async function validateNow(showToast) {
+  if (!state.detail) return null;
+  const mySeq = ++state.validateSeq;
+  clearTimeout(state.validateTimer);
+  const text = editor.value;
+  try {
+    const v = await runValidationNow(text);
+    if (mySeq !== state.validateSeq) return v;
+    state.validation = v;
+    renderValidation(v);
+    if (showToast) {
+      if (v.ok) toast((v.warnings || []).length ? "Valid, with " + v.warnings.length + " warning" + (v.warnings.length === 1 ? "" : "s") + "." : "Valid — Mothtune will accept this file.", "success");
+      else toast((v.errors || []).length + " validation error" + ((v.errors || []).length === 1 ? "" : "s") + " — see below.", "error");
+    }
+    return v;
+  } catch (err) {
+    handleError(err, "Validation failed");
+    return null;
+  }
+}
+
+/* ---------- editing helpers ---------- */
+function rewriteEditor(pretty) {
+  if (!state.detail) return;
+  let doc;
+  try {
+    doc = JSON.parse(editor.value);
+  } catch (err) {
+    toast("Cannot " + (pretty ? "format" : "minify") + ": the text is not valid JSON (" + err.message + ")", "error");
+    return;
+  }
+  editor.value = pretty ? JSON.stringify(doc, null, 2) : JSON.stringify(doc);
+  editor.focus();
+  editor.setSelectionRange(0, 0);
+  editor.scrollTop = 0;
+  onEditorChanged();
+}
+function downloadEditor() {
+  if (!state.detail) return;
+  const name = state.detail.meta.name || "sync.json";
+  downloadBlob(new Blob([editor.value], { type: "application/json" }), name);
+  toast("Downloaded the editor content as " + name + ".", "info");
+}
+
+/* ---------- save / delete ---------- */
+async function saveFile(opts) {
+  opts = opts || {};
+  if (!state.selectedId || !state.detail || state.saving) return;
+  const fid = state.selectedId;
+  const text = editor.value;
+  const filename = state.detail.meta.name;
+  let force = !!opts.force;
+  let allowInvalid = !!opts.allowInvalid;
+
+  // Always validate the exact text being saved.
+  clearTimeout(state.validateTimer);
+  const mySeq = ++state.validateSeq;
+  let v;
+  try {
+    v = await runValidationNow(text);
+  } catch (err) {
+    handleError(err, "Could not validate before saving");
+    return;
+  }
+  if (fid !== state.selectedId || !state.detail) return;
+  if (mySeq === state.validateSeq) {
+    state.validation = v;
+    renderValidation(v);
+    updateDetailHeader();
+  }
+  if (!v.ok && !allowInvalid) {
+    const n = (v.errors || []).length;
+    if (!confirm("This file has " + n + " validation " + (n === 1 ? "problem" : "problems") + ". Mothtune may reject it or ignore parts of it.\n\nSave anyway?")) return;
+    allowInvalid = true;
+  }
+
+  state.saving = true;
+  updateDirtyUi();
+  try {
+    const res = await api("/api/files/" + encodeURIComponent(fid), {
+      method: "PUT",
+      body: { text: text, base_modified_time: state.baseModifiedTime, force: force, allow_invalid: allowInvalid },
+    });
+    if (fid !== state.selectedId || !state.detail) return;
+    state.detail.meta = res.meta || state.detail.meta;
+    state.detail.text = text;
+    state.detail.validation = res.validation || v;
+    state.baseModifiedTime = (res.meta && res.meta.modifiedTime) || null;
+    state.validation = res.validation || v;
+    state.dirty = false;
+    state.conflict = null;
+    state.revisionLoadedFrom = null;
+    state.revisions = null;
+    state.revisionPreview = null;
+    hideConflictBar();
+    renderRevisionBanner();
+    renderValidation(state.validation);
+    updateDetailHeader();
+    state.saving = false;
+    updateDirtyUi();
+    toast("Saved to Google Drive. Local backup kept: " + (res.backup || "(unknown)"), "success");
+    await refreshListQuietly();
+    if (!state.baseModifiedTime) {
+      toast("Saved, but the new modified time could not be read. Reloading the file from Drive…", "info");
+      await openFile(fid);
+      return;
+    }
+    if (state.tab === "revisions") loadRevisions();
+  } catch (err) {
+    if (err.status === 422) {
+      const vv = err.data && err.data.validation;
+      if (vv) { state.validation = vv; renderValidation(vv); updateDetailHeader(); }
+      if (!allowInvalid) {
+        if (confirm("Google's validation on the server failed. Save the invalid file anyway?")) {
+          state.saving = false;
+          updateDirtyUi();
+          await saveFile({ allowInvalid: true, force: force });
+          return;
+        }
+      }
+      toast(err.message, "error");
+    } else if (err.status === 409) {
+      showConflictBar(err.data || {});
+      toast("Not saved: this file changed on Drive. Choose how to resolve the conflict above.", "error");
+    } else if (fid === state.selectedId) {
+      handleError(err, "Save failed");
+    }
+  } finally {
+    state.saving = false;
+    updateDirtyUi();
+  }
+}
+async function deleteSelectedFile() {
+  if (!state.selectedId || !state.detail) return;
+  const meta = state.detail.meta;
+  if (!confirm("Delete " + meta.name + " from Google Drive?\n\nA local backup is saved first. This removes the device's sync file for every device sharing this folder.")) return;
+  if (state.dirty && !confirm("You have unsaved edits in the editor. Delete the file on Drive anyway?")) return;
+  const fid = state.selectedId;
+  $("btnDelete").disabled = true;
+  try {
+    const res = await api("/api/files/" + encodeURIComponent(fid), { method: "DELETE" });
+    toast(res.message + (res.backup ? " Local backup: " + res.backup : ""), "success");
+    if (fid === state.selectedId) closeDetail();
+    await refreshListQuietly();
+  } catch (err) {
+    handleError(err, "Delete failed");
+  } finally {
+    $("btnDelete").disabled = false;
+  }
+}
+/* ---------- settings actions ---------- */
+async function saveSettingsFromForm() {
+  const body = { client_file: $("cfgClient").value.trim(), token_file: $("cfgToken").value.trim() };
+  $("btnSaveSettings").disabled = true;
+  try {
+    const st = await api("/api/settings", { method: "POST", body: body });
+    state.status = st;
+    renderSettings(st);
+    if (st.ok) {
+      setConn("ok", "Connected", "Connected to Google Drive's app data folder");
+      toast("Settings saved. Connected to Google Drive.", "success");
+      await refreshListQuietly();
+    } else {
+      setConn("err", "Not connected", st.error || "See Credentials");
+      toast("Settings saved, but the connection test failed: " + (st.error || st.client_error || st.token_error || "not connected"), "error");
+    }
+  } catch (err) {
+    $("settingsStatus").innerHTML = `<div class="err-line">✕ ${esc(err.message)}</div>`;
+    toast(err.message, "error");
+  } finally {
+    $("btnSaveSettings").disabled = false;
+  }
+}
+async function signInWithGoogle() {
+  $("btnSignIn").disabled = true;
+  try {
+    const res = await api("/api/oauth/start", { method: "POST", body: {} });
+    if (!res || typeof res.url !== "string" || !res.url.startsWith("https://accounts.google.com/")) {
+      throw new Error("The manager returned an unexpected sign-in URL.");
+    }
+    const w = window.open(res.url, "_blank");
+    if (w) {
+      try { w.opener = null; } catch (e) { /* ignore */ }
+      toast("Complete the Google sign-in in the new tab, then click “Check status”.", "info");
+    } else {
+      toast("Opening Google sign-in in this tab…", "info");
+      setTimeout(() => { window.location.href = res.url; }, 400);
+    }
+  } catch (err) {
+    $("settingsStatus").innerHTML = `<div class="err-line">✕ ${esc(err.message)}</div>`;
+    toast(err.message, "error");
+  } finally {
+    $("btnSignIn").disabled = false;
+  }
+}
+async function checkConnection(showToast) {
+  const st = await loadStatus();
+  if (st && st.ok) {
+    await refreshListQuietly();
+    if (showToast) toast("Connected to Google Drive.", "success");
+  } else if (showToast) {
+    toast(st ? (st.error || st.client_error || st.token_error || "Not connected.") : "Cannot reach the local manager.", "error");
+    openSettings(true);
+    if (st) renderSettings(st);
+  }
+  return st;
+}
+async function refreshAll() {
+  $("btnRefresh").disabled = true;
+  $("btnSidebarRefresh").disabled = true;
+  const st = await loadStatus();
+  if (st && st.ok) {
+    openSettings(false);
+    await loadFilesWithToast();
+  } else {
+    openSettings(true);
+    if (st) toast("Not connected: " + (st.error || st.client_error || st.token_error || "check the credentials."), "error");
+  }
+  $("btnRefresh").disabled = false;
+  $("btnSidebarRefresh").disabled = false;
+}
+
+/* ---------- backups ---------- */
+async function openBackups() {
+  $("backupModal").classList.remove("hidden");
+  $("backupDir").textContent = "";
+  $("backupList").innerHTML = `<div class="empty-side">Loading backups…</div>`;
+  try {
+    const data = await api("/api/backups");
+    $("backupDir").textContent = data.dir || "";
+    renderBackups(data.backups || []);
+  } catch (err) {
+    $("backupList").innerHTML = `<div class="val-box val-errors">Could not list backups: ${esc(err.message)}</div>`;
+  }
+}
+function closeBackups() { $("backupModal").classList.add("hidden"); }
+function renderBackups(items) {
+  if (!items.length) {
+    $("backupList").innerHTML = `<div class="empty-side">No backups yet. One is created automatically before every save, overwrite or delete.</div>`;
+    return;
+  }
+  $("backupList").innerHTML = items.map((b) => `<div class="backup-row">
+      <div class="backup-main">
+        <div class="backup-name mono">${esc(b.name)}</div>
+        <div class="muted small">${esc(b.modified)} · ${esc(fmtSize(b.size))}</div>
+      </div>
+      <button type="button" class="btn small" data-backup="${esc(b.name)}">Download</button>
+    </div>`).join("");
+}
+async function downloadBackup(name) {
+  try {
+    const blob = await apiBlob("/api/backups/" + encodeURIComponent(name));
+    downloadBlob(blob, name);
+  } catch (err) {
+    handleError(err, "Download failed");
+  }
+}
+function downloadRevisionPreview() {
+  const p = state.revisionPreview;
+  if (!p) return;
+  const base = (state.detail && state.detail.meta.name) || "sync.json";
+  const name = base.replace(/\.json$/i, "") + ".rev-" + shortId(p.rid) + ".json";
+  downloadBlob(new Blob([p.text], { type: "application/json" }), name);
+}
+
+/* ---------- upload / restore a file ---------- */
+const UPLOAD_NAME_RE = /^mothtune-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.json$/;
+function uploadNameError() {
+  const name = $("uploadName").value.trim();
+  if (!name) return "Give the new file a name like mothtune-<device-id>.json.";
+  if (!UPLOAD_NAME_RE.test(name)) return "File name must look like mothtune-<device-id>.json (UUID in 8-4-4-4-12 hex characters).";
+  return "";
+}
+function openUpload() {
+  if (!state.status || !state.status.ok) {
+    toast("Connect to Google Drive first, then upload a file.", "info");
+    openSettings(true);
+    return;
+  }
+  $("uploadModal").classList.remove("hidden");
+  $("uploadName").value = "";
+  $("uploadFile").value = "";
+  $("uploadText").value = "";
+  $("uploadValidation").innerHTML = `<div class="val-box">Paste JSON or pick a local file to validate it before uploading.</div>`;
+  $("btnUploadSubmit").disabled = false;
+  $("uploadName").focus();
+}
+function closeUpload() {
+  if (state.uploading) return;
+  clearTimeout(state.uploadTimer);
+  state.uploadSeq++;
+  $("uploadModal").classList.add("hidden");
+}
+function uploadValidationHtml(v) {
+  const nameErr = uploadNameError();
+  let html = nameErr ? `<div class="val-box val-errors"><div class="val-title">File name</div><ul><li>${esc(nameErr)}</li></ul></div>` : "";
+  if (v) html += validationHtml(v);
+  return html || `<div class="val-box">Paste JSON or pick a local file to validate it before uploading.</div>`;
+}
+async function validateUpload() {
+  const text = $("uploadText").value;
+  const name = $("uploadName").value.trim();
+  clearTimeout(state.uploadTimer);
+  if (!text.trim()) { $("uploadValidation").innerHTML = uploadValidationHtml(null); return null; }
+  const seq = ++state.uploadSeq;
+  try {
+    const v = await api("/api/validate", { method: "POST", body: { text: text, filename: name || undefined } });
+    if (seq !== state.uploadSeq) return v;
+    $("uploadValidation").innerHTML = uploadValidationHtml(v);
+    return v;
+  } catch (err) {
+    if (seq === state.uploadSeq) $("uploadValidation").innerHTML = `<div class="val-box val-errors">Could not validate: ${esc(err.message)}</div>`;
+    return null;
+  }
+}
+function onUploadInput() {
+  clearTimeout(state.uploadTimer);
+  state.uploadTimer = setTimeout(() => { if (!$("uploadModal").classList.contains("hidden")) validateUpload(); }, 300);
+}
+async function onUploadFilePicked() {
+  const f = $("uploadFile").files && $("uploadFile").files[0];
+  if (!f) return;
+  try {
+    const text = await f.text();
+    $("uploadText").value = text;
+    if (!$("uploadName").value.trim()) $("uploadName").value = f.name;
+    await validateUpload();
+  } catch (err) {
+    handleError(err, "Could not read the local file");
+  }
+}
+async function submitUpload() {
+  if (state.uploading) return;
+  const name = $("uploadName").value.trim();
+  const text = $("uploadText").value;
+  const nameErr = uploadNameError();
+  if (nameErr) { $("uploadValidation").innerHTML = uploadValidationHtml(null); toast(nameErr, "error"); return; }
+  if (!text.trim()) { toast("Paste the JSON content or pick a local file first.", "error"); return; }
+  const btn = $("btnUploadSubmit");
+  btn.disabled = true;
+  state.uploading = true;
+  try {
+    const v = await validateUpload();
+    if (!v) { toast("Could not validate the upload.", "error"); return; }
+    let allowInvalid = false;
+    if (!v.ok) {
+      const n = (v.errors || []).length;
+      if (!confirm("This file has " + n + " validation " + (n === 1 ? "problem" : "problems") + ". Mothtune may reject it or ignore parts of it.\n\nUpload anyway?")) return;
+      allowInvalid = true;
+    }
+    let res;
+    try {
+      res = await api("/api/files", { method: "POST", body: { name: name, text: text, allow_invalid: allowInvalid } });
+    } catch (err) {
+      if (err.status === 409 && err.data && err.data.existing_id) {
+        if (confirm(err.message + "\n\nOpen the existing file in the editor instead?")) {
+          state.uploading = false;
+          closeUpload();
+          await selectFile(err.data.existing_id);
+        } else {
+          toast(err.message, "error");
+        }
+        return;
+      }
+      if (err.status === 422 && err.data && err.data.validation) {
+        $("uploadValidation").innerHTML = uploadValidationHtml(err.data.validation);
+        toast(err.message, "error");
+        return;
+      }
+      throw err;
+    }
+    state.uploading = false;
+    clearTimeout(state.uploadTimer);
+    state.uploadSeq++;
+    $("uploadModal").classList.add("hidden");
+    toast(res.message || ("Uploaded " + name + " to Google Drive."), "success");
+    await refreshListQuietly();
+    if (state.dirty) {
+      toast("Uploaded as a new file. Your current editor still has unsaved changes — open the new file from the list when ready.", "info");
+    } else {
+      await openFile(res.meta.id);
+    }
+  } catch (err) {
+    handleError(err, "Upload failed");
+  } finally {
+    state.uploading = false;
+    btn.disabled = false;
+  }
+}
+
+/* ---------- History archive tools ---------- */
+const HISTORY_TABS = ["add", "import", "migrate"];
+function setHTab(tab) {
+  if (!HISTORY_TABS.includes(tab)) return;
+  state.htab = tab;
+  document.querySelectorAll(".tab[data-htab]").forEach((b) => b.classList.toggle("active", b.dataset.htab === tab));
+  $("hAddTab").classList.toggle("hidden", tab !== "add");
+  $("hImportTab").classList.toggle("hidden", tab !== "import");
+  $("hMigrateTab").classList.toggle("hidden", tab !== "migrate");
+}
+function historyList() {
+  return ((state.history && state.history.histories) || []).filter((h) => h.exists !== false);
+}
+function selectedHistoryId() {
+  const list = historyList();
+  if (!list.length) return undefined;
+  if (list.length === 1) return list[0].id;
+  if (state.historyChoice && list.some((h) => h.id === state.historyChoice)) return state.historyChoice;
+  return list[0].id;
+}
+function withHistoryId(body) {
+  const id = selectedHistoryId();
+  if (id) body.history_id = id;
+  return body;
+}
+function renderHistoryDest() {
+  const el = $("historyDest");
+  if (!el) return;
+  const list = historyList();
+  if (!list.length) {
+    el.innerHTML = `<strong>No History archive yet.</strong> One will be created automatically when you apply Add plays or Import (a valid <code>mothtune-&lt;uuid&gt;.json</code> with device name <strong>History</strong> and empty resets/ratings/playlists).`;
+    return;
+  }
+  if (list.length > 1) {
+    if (!state.historyChoice || !list.some((h) => h.id === state.historyChoice)) state.historyChoice = list[0].id;
+    const current = list.find((h) => h.id === state.historyChoice) || list[0];
+    el.innerHTML = `<strong>Multiple History archives found — choose destination:</strong> ` +
+      `<select id="historySelect" aria-label="History archive destination">` +
+      list.map((h) => `<option value="${esc(h.id)}"${h.id === state.historyChoice ? " selected" : ""}>${esc(h.name)}</option>`).join("") +
+      `</select><div class="muted small" style="margin-top:6px">${nfmt(current.records)} records · ${tracksLabel(current.tracks)} · ${nfmt(current.total_plays)} plays · modified ${esc(fmtDate(current.modified_time))}</div>`;
+    const sel = $("historySelect");
+    if (sel) sel.addEventListener("change", (e) => { state.historyChoice = e.target.value; renderHistoryDest(); });
+    return;
+  }
+  const h = list[0];
+  el.innerHTML = `<strong>Destination: History archive</strong> <code>${esc(h.name)}</code> — ${nfmt(h.records)} records · ${tracksLabel(h.tracks)} · ${nfmt(h.total_plays)} plays<br><span class="muted small">modified ${esc(fmtDate(h.modified_time))}</span>`;
+}
+function renderHistoryPending() {
+  const el = $("historyPending");
+  if (!el) return;
+  const pending = (state.history && state.history.pending) || [];
+  if (!pending.length) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+  el.classList.remove("hidden");
+  el.innerHTML = `<div class="val-title">${pending.length} pending migration${pending.length === 1 ? "" : "s"} — source deletion must be retried</div>` +
+    pending.map((p) => `<div class="pending-row">
+      <div><code>${esc(p.source_name || p.source_id)}</code> → <code>${esc(p.history_name || p.history_id)}</code>
+        <div class="muted small">${esc(p.last_error || p.reason || "Retry to finish deleting the source file.")}</div></div>
+      <button type="button" class="btn small" data-pending-id="${esc(p.id)}">Retry delete</button>
+    </div>`).join("");
+}
+async function loadHistoryMeta() {
+  const data = await api("/api/history");
+  state.history = data;
+  const list = historyList();
+  if (list.length === 1) state.historyChoice = list.length === 1 ? list[0].id : state.historyChoice;
+  if (list.length && (!state.historyChoice || !list.some((h) => h.id === state.historyChoice))) state.historyChoice = list[0].id;
+  renderHistoryDest();
+  renderHistoryPending();
+  return data;
+}
+function populateMigrateSources() {
+  const sel = $("hMigrateSource");
+  if (!sel) return;
+  const prev = sel.value;
+  const sources = (state.files || []).filter((f) => !f.is_history);
+  if (!sources.length) {
+    sel.innerHTML = `<option value="">No regular device sync files found</option>`;
+    return;
+  }
+  sel.innerHTML = sources.map((f) => {
+    const s = (f.validation && f.validation.summary) || {};
+    const dev = (s.device && s.device.name) || f.device_name || "Unknown device";
+    const recs = typeof s.records === "number" ? s.records : 0;
+    const plays = typeof s.total_plays === "number" ? s.total_plays : 0;
+    const bad = f.valid ? "" : " [invalid]";
+    return `<option value="${esc(f.id)}">${esc(dev)} — ${esc(f.name)} (${nfmt(recs)} records, ${nfmt(plays)} plays)${bad}</option>`;
+  }).join("");
+  if (prev && sources.some((f) => f.id === prev)) sel.value = prev;
+}
+function historyPreviewHtml(p, kind) {
+  if (!p) return "";
+  const errors = p.errors || [];
+  const warnings = p.warnings || [];
+  let html = "";
+  if (errors.length) {
+    html += `<div class="val-box val-errors"><div class="val-title">${errors.length} ${errors.length === 1 ? "error" : "errors"} — nothing can be applied</div><ul>${errors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`;
+  }
+  if (warnings.length) {
+    html += `<div class="val-box val-warnings"><div class="val-title">${warnings.length} ${warnings.length === 1 ? "warning" : "warnings"}</div><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`;
+  }
+  const chips = [];
+  if (p.history) chips.push(p.history.exists ? `History: ${p.history.name}` : "History: will be created");
+  if (p.source) {
+    chips.push(`Source: ${p.source.device_name || "unknown"} (${p.source.name}) — ${nfmt(p.source.records)} records / ${nfmt(p.source.total_plays)} plays`);
+  }
+  if (p.existing) chips.push(`History before: ${nfmt(p.existing.records)} records / ${nfmt(p.existing.total_plays)} plays`);
+  if (p.incoming) chips.push(`Incoming: ${nfmt(p.incoming.records)} records / ${nfmt(p.incoming.total_plays)} plays`);
+  if (p.merged) chips.push(`After merge: ${nfmt(p.merged.records)} records / ${nfmt(p.merged.total_plays)} plays`);
+  if (p.changed !== undefined) chips.push(`${nfmt(p.changed)} record${Number(p.changed) === 1 ? "" : "s"} changed`);
+  if (p.dropped_zero) chips.push(`${nfmt(p.dropped_zero)} zero total${Number(p.dropped_zero) === 1 ? "" : "s"} dropped`);
+  if (p.history && p.history.exists && p.history.modified_time) chips.push(`History modified ${fmtDate(p.history.modified_time)}`);
+  if (chips.length) html += `<div class="val-chips">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
+  if (p.ok) {
+    const action = kind === "migrate"
+      ? `Applying will save the merged records to ${p.history && p.history.exists ? "the existing History archive" : "a new History archive"} and then DELETE source ${p.source && p.source.name ? p.source.name : "file"} from Google Drive (both backed up locally).`
+      : `Applying will save ${nfmt(p.merged ? p.merged.records : 0)} records to ${p.history && p.history.exists ? "the History archive" : "a new History archive"} (backup kept locally).`;
+    html += `<div class="val-box val-ok">✓ Ready — ${esc(action)}</div>`;
+  }
+  if (p.sample && p.sample.length) {
+    const total = p.sample_total || p.sample.length;
+    html += `<div class="muted small" style="margin-top:8px">Changed records (showing ${p.sample.length} of ${nfmt(total)}):</div><pre>${esc(JSON.stringify(p.sample, null, 2))}</pre>`;
+  }
+  return html;
+}
+function setHistoryBusy(busy) {
+  state.historyBusy = busy;
+  document.querySelectorAll("#historyModal .btn").forEach((b) => { b.disabled = busy; });
+}
+async function handleHistoryError(err, targetId, kind) {
+  const data = (err && err.data) || null;
+  const el = targetId ? $(targetId) : null;
+  if (el && data) {
+    if (data.rolled_back === true) {
+      el.innerHTML = `<div class="val-box val-errors"><div class="val-title">Source delete failed — migration rolled back</div><p>${esc(err.message)}</p></div>`;
+    } else if (data.pending === true && data.pending_id) {
+      el.innerHTML = `<div class="val-box val-warnings"><div class="val-title">Source delete failed — migration pending retry</div><p>${esc(err.message)}</p></div>`;
+    } else if (data.conflict === true) {
+      el.innerHTML = `<div class="val-box val-warnings"><div class="val-title">History changed on Drive — preview again</div><p>${esc(err.message)}</p></div>`;
+    } else {
+      const payload = data.preview ? data.preview : data;
+      if (payload && Array.isArray(payload.errors) && payload.errors.length) el.innerHTML = historyPreviewHtml(payload, kind);
+    }
+  }
+  toast((err && err.message) || String(err), "error");
+  try { await loadHistoryMeta(); } catch (e) { /* ignore */ }
+}
+async function afterHistoryWrite() {
+  await refreshListQuietly();
+  try { await loadHistoryMeta(); } catch (e) { /* list refresh will show state */ }
+  populateMigrateSources();
+  refreshPendingBadge();
+}
+function historyAddRowFromForm() {
+  return {
+    uuid: $("hAddUuid").value.trim(),
+    path: $("hAddPath").value.trim(),
+    title: $("hAddTitle").value.trim(),
+    month: $("hAddMonth").value.trim(),
+    plays: $("hAddPlays").value.trim(),
+  };
+}
+async function previewHistoryAdd() {
+  if (state.historyBusy) return null;
+  setHistoryBusy(true);
+  try {
+    const body = withHistoryId({ rows: [historyAddRowFromForm()] });
+    const p = await api("/api/history/add-plays/preview", { method: "POST", body: body });
+    state.historyPreview.add = p;
+    $("hAddPreview").innerHTML = historyPreviewHtml(p, "add");
+    return p;
+  } catch (err) {
+    handleError(err, "Add-plays preview failed");
+    return null;
+  } finally {
+    setHistoryBusy(false);
+  }
+}
+async function applyHistoryAdd() {
+  if (state.historyBusy) return;
+  const p = await previewHistoryAdd();
+  if (!p) return;
+  if (!p.ok) { toast("Fix the errors before adding plays.", "error"); return; }
+  const target = p.history && p.history.exists ? p.history.name : "a new History archive";
+  if (!confirm(`Add these plays to ${target}?\n\nResult: ${p.merged.records} records, ${p.merged.total_plays} plays total. A local backup of History is kept first.`)) return;
+  setHistoryBusy(true);
+  try {
+    const body = withHistoryId({ rows: [historyAddRowFromForm()] });
+    if (p.history && p.history.exists && p.history.expected_modified_time) body.expected_modified_time = p.history.expected_modified_time;
+    const res = await api("/api/history/add-plays", { method: "POST", body: body });
+    toast(res.message || "Added plays to History.", "success");
+    state.historyPreview.add = null;
+    $("hAddPreview").innerHTML = "";
+    await afterHistoryWrite();
+  } catch (err) {
+    await handleHistoryError(err, "hAddPreview", "add");
+  } finally {
+    setHistoryBusy(false);
+  }
+}
+async function previewHistoryImport() {
+  if (state.historyBusy) return null;
+  setHistoryBusy(true);
+  try {
+    const body = withHistoryId({ text: $("hImportText").value, format: $("hImportFormat").value });
+    const p = await api("/api/history/import/preview", { method: "POST", body: body });
+    state.historyPreview.import = p;
+    $("hImportPreview").innerHTML = historyPreviewHtml(p, "import");
+    return p;
+  } catch (err) {
+    handleError(err, "Import preview failed");
+    return null;
+  } finally {
+    setHistoryBusy(false);
+  }
+}
+async function applyHistoryImport() {
+  if (state.historyBusy) return;
+  const p = await previewHistoryImport();
+  if (!p) return;
+  if (!p.ok) { toast("Fix the errors before importing.", "error"); return; }
+  const target = p.history && p.history.exists ? p.history.name : "a new History archive";
+  if (!confirm(`Import ${p.incoming.records} record(s) into ${target}?\n\nResult: ${p.merged.records} records, ${p.merged.total_plays} plays total. A local backup of History is kept first.`)) return;
+  setHistoryBusy(true);
+  try {
+    const body = withHistoryId({ text: $("hImportText").value, format: $("hImportFormat").value });
+    if (p.history && p.history.exists && p.history.expected_modified_time) body.expected_modified_time = p.history.expected_modified_time;
+    const res = await api("/api/history/import", { method: "POST", body: body });
+    toast(res.message || "Imported into History.", "success");
+    state.historyPreview.import = null;
+    $("hImportPreview").innerHTML = "";
+    await afterHistoryWrite();
+  } catch (err) {
+    await handleHistoryError(err, "hImportPreview", "import");
+  } finally {
+    setHistoryBusy(false);
+  }
+}
+async function previewHistoryMigrate() {
+  if (state.historyBusy) return null;
+  const sid = $("hMigrateSource").value;
+  if (!sid) { toast("Choose a source device file to migrate.", "error"); return null; }
+  setHistoryBusy(true);
+  try {
+    const body = withHistoryId({ source_id: sid });
+    const p = await api("/api/migrate/preview", { method: "POST", body: body });
+    state.historyPreview.migrate = p;
+    $("hMigratePreview").innerHTML = historyPreviewHtml(p, "migrate");
+    return p;
+  } catch (err) {
+    handleError(err, "Migration preview failed");
+    return null;
+  } finally {
+    setHistoryBusy(false);
+  }
+}
+async function applyHistoryMigrate() {
+  if (state.historyBusy) return;
+  const p = await previewHistoryMigrate();
+  if (!p) return;
+  if (!p.ok) { toast("Fix the migration errors first; nothing was changed.", "error"); return; }
+  const target = p.history && p.history.exists ? p.history.name : "a new History archive";
+  const msg = `Migrate ${p.source.records} play records (${p.source.total_plays} plays) from ${p.source.name} into ${target}, then DELETE ${p.source.name} from Google Drive?\n\nOnly plays are migrated (ratings, resets and playlists are not copied). Both files are backed up locally first. The source device must stay retired and never sync again.`;
+  if (!confirm(msg)) return;
+  setHistoryBusy(true);
+  try {
+    const body = withHistoryId({ source_id: $("hMigrateSource").value });
+    if (p.history && p.history.exists && p.history.expected_modified_time) body.expected_modified_time = p.history.expected_modified_time;
+    const res = await api("/api/migrate", { method: "POST", body: body });
+    toast(res.message || "Migration completed.", "success");
+    state.historyPreview.migrate = null;
+    $("hMigratePreview").innerHTML = "";
+    await afterHistoryWrite();
+  } catch (err) {
+    await handleHistoryError(err, "hMigratePreview", "migrate");
+    await afterHistoryWrite();
+  } finally {
+    setHistoryBusy(false);
+  }
+}
+async function retryPendingMigration(id) {
+  if (state.historyBusy) return;
+  setHistoryBusy(true);
+  try {
+    const res = await api("/api/history/pending/retry", { method: "POST", body: { id: id } });
+    toast(res.message || "Pending migration completed.", "success");
+    state.historyPreview.migrate = null;
+    $("hMigratePreview").innerHTML = "";
+    await afterHistoryWrite();
+  } catch (err) {
+    handleError(err, "Retry pending migration failed");
+    try { await loadHistoryMeta(); } catch (e) { /* ignore */ }
+  } finally {
+    setHistoryBusy(false);
+  }
+}
+async function openHistory(tab) {
+  if (!state.status || !state.status.ok) {
+    toast("Connect to Google Drive first, then open the History archive tools.", "info");
+    openSettings(true);
+    return;
+  }
+  $("historyModal").classList.remove("hidden");
+  setHTab(tab || state.htab || "add");
+  $("historyDest").textContent = "Loading History archive…";
+  populateMigrateSources();
+  try {
+    await refreshListQuietly();
+    await loadHistoryMeta();
+  } catch (err) {
+    $("historyDest").innerHTML = `<div class="err-line">Could not load History archive: ${esc(err.message)}</div>`;
+  }
+  populateMigrateSources();
+}
+function closeHistory() {
+  if (state.historyBusy) return;
+  $("historyModal").classList.add("hidden");
+}
+async function onHistoryImportFilePicked() {
+  const f = $("hImportFile").files && $("hImportFile").files[0];
+  if (!f) return;
+  try {
+    $("hImportText").value = await f.text();
+    $("hImportFormat").value = f.name.toLowerCase().endsWith(".json") ? "json" : "auto";
+    state.historyPreview.import = null;
+    $("hImportPreview").innerHTML = "";
+    toast("Loaded " + f.name + " into the import box. Preview before importing.", "info");
+  } catch (err) {
+    handleError(err, "Could not read the local file");
+  }
+}
+
+/* ---------- file selection / events ---------- */
+async function selectFile(id) {
+  if (id === state.selectedId) return;
+  if (state.saving) { toast("Please wait for the save to finish.", "info"); return; }
+  if (state.dirty && !confirm("You have unsaved changes. Discard them and open another file?")) return;
+  await openFile(id);
+}
+function bindEvents() {
+  editor.addEventListener("input", onEditorChanged);
+
+  $("fileList").addEventListener("click", (e) => {
+    const card = e.target.closest(".file-card");
+    if (card && card.dataset.id) selectFile(card.dataset.id);
+  });
+
+  $("btnSettings").addEventListener("click", () => openSettings());
+  $("btnCloseSettings").addEventListener("click", () => openSettings(false));
+  $("btnHistory").addEventListener("click", () => openHistory());
+  $("btnCloseHistory").addEventListener("click", closeHistory);
+  $("historyModal").addEventListener("click", (e) => { if (e.target === $("historyModal")) closeHistory(); });
+  document.querySelectorAll(".tab[data-htab]").forEach((b) => b.addEventListener("click", () => setHTab(b.dataset.htab)));
+  $("btnAddPreview").addEventListener("click", previewHistoryAdd);
+  $("btnAddApply").addEventListener("click", applyHistoryAdd);
+  $("btnImportPreview").addEventListener("click", previewHistoryImport);
+  $("btnImportApply").addEventListener("click", applyHistoryImport);
+  $("btnMigratePreview").addEventListener("click", previewHistoryMigrate);
+  $("btnMigrateApply").addEventListener("click", applyHistoryMigrate);
+  $("hImportFile").addEventListener("change", onHistoryImportFilePicked);
+  $("historyPending").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-pending-id]");
+    if (btn) retryPendingMigration(btn.dataset.pendingId);
+  });
+  $("btnRefresh").addEventListener("click", refreshAll);
+  $("btnSidebarRefresh").addEventListener("click", refreshAll);
+  $("btnSaveSettings").addEventListener("click", saveSettingsFromForm);
+  $("btnSettingsCheck").addEventListener("click", () => checkConnection(true));
+  $("btnSignIn").addEventListener("click", signInWithGoogle);
+  $("btnUseDefaults").addEventListener("click", () => {
+    const st = state.status;
+    if (!st) { toast("Connection status is not loaded yet.", "info"); return; }
+    $("cfgClient").value = st.default_client_file || "";
+    $("cfgToken").value = st.default_token_file || "";
+    toast("Mothtune's default paths filled in. Click “Save & test” to use them.", "info");
+  });
+
+  $("btnBackups").addEventListener("click", openBackups);
+  $("btnCloseBackups").addEventListener("click", closeBackups);
+  $("backupModal").addEventListener("click", (e) => { if (e.target === $("backupModal")) closeBackups(); });
+  $("backupList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-backup]");
+    if (btn) downloadBackup(btn.dataset.backup);
+  });
+
+  $("btnUpload").addEventListener("click", openUpload);
+  $("btnCloseUpload").addEventListener("click", closeUpload);
+  $("btnUploadCancel").addEventListener("click", closeUpload);
+  $("uploadModal").addEventListener("click", (e) => { if (e.target === $("uploadModal")) closeUpload(); });
+  $("uploadFile").addEventListener("change", onUploadFilePicked);
+  $("uploadName").addEventListener("input", onUploadInput);
+  $("uploadText").addEventListener("input", onUploadInput);
+  $("btnUploadSubmit").addEventListener("click", submitUpload);
+
+  document.querySelectorAll(".tab[data-tab]").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+  $("btnSave").addEventListener("click", () => saveFile());
+  $("btnValidate").addEventListener("click", () => validateNow(true));
+  $("btnFormat").addEventListener("click", () => rewriteEditor(true));
+  $("btnMinify").addEventListener("click", () => rewriteEditor(false));
+  $("btnDownload").addEventListener("click", downloadEditor);
+  $("btnReload").addEventListener("click", () => reloadDetailFromDrive(false));
+  $("btnDelete").addEventListener("click", deleteSelectedFile);
+
+  $("revisionsList").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-rev-action]");
+    if (!btn) return;
+    const rid = btn.dataset.rid;
+    if (btn.dataset.revAction === "view") viewRevision(rid);
+    else if (btn.dataset.revAction === "load") loadRevisionIntoEditor(rid);
+  });
+  $("btnRevPrevLoad").addEventListener("click", () => {
+    if (state.revisionPreview) loadRevisionIntoEditor(state.revisionPreview.rid);
+  });
+  $("btnRevPrevDownload").addEventListener("click", downloadRevisionPreview);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("historyModal").classList.contains("hidden")) { closeHistory(); return; }
+    if (e.key === "Escape" && !$("uploadModal").classList.contains("hidden")) { closeUpload(); return; }
+    if (e.key === "Escape" && !$("backupModal").classList.contains("hidden")) { closeBackups(); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {
+      if (state.detail) {
+        e.preventDefault();
+        if (state.dirty && !state.saving) saveFile();
+      }
+    }
+  });
+
+  window.addEventListener("beforeunload", (e) => {
+    if (state.dirty) { e.preventDefault(); e.returnValue = ""; return ""; }
+  });
+}
+
+/* ---------- start ---------- */
+async function init() {
+  bindEvents();
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("signed_in") === "1") {
+    history.replaceState(null, "", url.pathname);
+    setTimeout(() => toast("Signed in with Google. Checking the connection…", "info"), 100);
+  }
+  const st = await loadStatus();
+  if (st && st.ok) await refreshListQuietly();
+  else openSettings(true);
+}
+init();
+</script>
+</body>
+</html>

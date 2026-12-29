@@ -1,0 +1,5 @@
+<!-- Files are only ever handed out one by one, when the user shares them. root: music can be on any SD card. -->
+<paths>
+    <cache-path name="share" path="share/" />
+    <root-path name="music" path="storage/" />
+</paths>

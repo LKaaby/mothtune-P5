@@ -1,0 +1,759 @@
+MOTHTUNE DESKTOP — DECISIONS & ASSUMPTIONS
+==========================================
+
+You asked me to decide things myself and write them down. Everything below is a
+choice I made where the spec left room. Each one can be changed; most are
+settings already.
+
+Where things are
+----------------
+- Your older browser-based player was NOT touched.
+- Update 2 (section 13) was made in a separate copy, extracted from
+  Mothtune-0.1.0-source-updated.zip: ~/Projects/desktop-player-updated
+  (git history inside: one commit with the zip as received, then the changes).
+- Personal data: ~/.local/share/mothtune/   (Windows: %APPDATA%\mothtune\)
+    library.db      SQLite: library, plays, ratings, playlists, settings
+    cache/art/      generated artwork cache (full covers, thumbnails, backdrops; safe to delete)
+    snapshots/      daily copies of library.db (last 10 kept) and named safety copies
+  Override with the environment variable MOTHTUNE_DATA_DIR.
+
+How to run (Linux)
+------------------
+  npm run engine     # build the Rust audio engine (release)
+  npm run build      # build the interface
+  npm start          # launch
+  npm test           # engine unit tests
+Build requirements: Rust, Node, ffmpeg + taglib (>= 2.0) development packages,
+pkg-config, a C/C++ compiler.
+
+1. Technology
+-------------
+- Interface: Electron + React. It is the only option that does the full-window
+  blurred-art look, custom title bar and fluid animations identically on
+  Windows and Linux.
+- Audio/library engine: a separate Rust program, started by the app. It talks
+  JSON over stdin/stdout. Audio never goes through the browser, so the
+  interface can't cause dropouts, and a UI crash can't corrupt the database.
+- Decoding: FFmpeg (every format on your list, including APE, WavPack, MPC,
+  DSF/DFF, WMA). Tags: TagLib 2. Output: cpal (WASAPI on Windows,
+  ALSA/PipeWire/PulseAudio on Linux). Database: SQLite.
+
+2. Track identity (UUID)
+------------------------
+- The UUID is read from the tag set in Settings → Track identity (default:
+  ALBUM). Mothtune never writes, generates, copies or migrates a UUID.
+- "Only accept UUID-formatted values" is ON by default. Values that aren't
+  8-4-4-4-12 hex (e.g. a normal album name like "Abbey Road") are ignored, so
+  such tracks count as "no UUID" instead of a whole album becoming one track.
+  Turn it off if your UUIDs use another format.
+- Changing the UUID tag re-reads identities from the database's tag copy. No
+  file is touched.
+- DUPLICATE UUIDs: files sharing a UUID stay separate entries in the library
+  but SHARE rating and play statistics (identity = UUID). They are listed under
+  Settings → Library health → Duplicate UUIDs. Every play event also records which file
+  was played, so separating them later is possible without losing data.
+  (In the proposal I leaned towards the other option. I switched because
+  "statistics follow the UUID" was the strongest rule in your spec.)
+- Tracks without a UUID work normally; their ratings/plays follow the file
+  entry (path and move detection). If such a file later gains a UUID, its
+  rating moves to the UUID.
+
+3. Library / folders
+--------------------
+- Folder view order: a folder's own files first (natural order: "2" before
+  "10"), then each subfolder recursively, also in natural order. Sorting by
+  columns overrides this per section.
+- Moves/renames are detected by size + a hash of the first/last 64 KB, then by
+  a unique UUID. Plays and ratings stay attached.
+- Deleted files are kept as "missing" (greyed, in Settings → Library health). Files on a
+  disconnected drive/share are "offline", not missing. Nothing is removed
+  automatically. "Forget these entries" in Settings → Library health is the only purge.
+  Statistics remain even then.
+- Nested monitored folders are refused (to avoid double entries).
+- Folder images (cover.jpg, folder.jpg, …) are shown as artwork when a file
+  has none embedded (setting; display only, files never changed).
+- Live monitoring is used; the optional periodic re-check (Settings → Library)
+  is for network shares that don't send change notifications.
+
+4. Play counting
+----------------
+- A play counts once the time actually HEARD reaches 30% of the track
+  (configurable). Seeking forward doesn't add time, pausing stops the clock.
+  The play is dated at the moment the threshold is reached.
+- Repeat-track plays count again each time.
+- "Recently played" = tracks that were started (even if not counted).
+- Playback speed is not implemented yet (see limitations), so heard time = real time.
+- Manual edits: monthly numbers are adjusted with +/- corrections, never by
+  deleting real play events. A lifetime edit goes into an "undated" bucket:
+  it counts towards all-time totals but no month.
+
+5. Imports (historical play counts)
+-----------------------------------
+- Formats: CSV  uuid,year,month,plays  (or uuid,month,plays with 2024-03)
+           JSON [{uuid,year,month,plays}]  or  {source, records:[…]}
+- Two modes, chosen at import time:
+  * "Add as new plays" (default): numbers are added.
+  * "Monthly totals": the numbers REPLACE earlier imports from the same named
+    source for the same months, so re-importing a newer export from the same
+    device doesn't double count.
+- Before applying, you get a review: matched, unmatched UUIDs, duplicates
+  inside the file, months that already have plays. Unmatched UUIDs are skipped
+  by default, but can be kept (they appear once a file with that UUID shows up).
+- Every import is a batch that can be undone (Statistics → Import history).
+- Imported plays have a month but no day/time, so they appear in monthly charts
+  and totals, but not in the hour-of-day heatmap. A custom date range includes
+  imported counts for every month the range touches.
+- Estimated listening time = track length × plays.
+
+6. Queue
+--------
+- REPLACED in update 2 by one single queue with fixed rules: see section 13.1.
+  (The old two-layer "queue + source" model is gone from the interface.)
+- Repeat: off / repeat queue / repeat track.
+- Shuffle keeps the original order aside; turning shuffle off restores it.
+- Duplicates are allowed in the queue.
+- Every time a queue is replaced, the previous one is archived automatically
+  (last 30 are kept in Sessions), so nothing is lost. You can also save named
+  sessions.
+- The queue and position are restored at startup (paused, at the same spot).
+- Previous: restarts the track if more than 3 s in, otherwise goes back.
+
+7. Audio
+--------
+- Gapless is sample-accurate (encoder delay/padding removed). WMA has no
+  gapless information, so tiny gaps remain there; MP3 needs a LAME/Xing header
+  for exact trimming (almost all MP3s have one).
+- With gapless OFF, a 0.5 s pause is inserted (configurable).
+- Crossfade is independent of gapless. By default it is skipped between
+  consecutive tracks from the same folder ("Keep albums seamless"), so live
+  albums and continuous mixes are never faded.
+- ReplayGain: album mode by default but OFF by default (enable in Sound).
+  Album values fall back to track values. Clipping prevention uses the peak
+  tag. Opus R128 gains are respected.
+- Output is the system's shared mode at the device's sample rate, processed in
+  32-bit float. It is NOT bit-perfect/exclusive. The signal-path button
+  (waveform icon in the playback bar) shows exactly what is changing the
+  signal right now.
+- While the app is open, "System default" follows changes to the operating
+  system's default playback device (headphone unplug/replug, another default
+  chosen in the OS): the stream reopens on the new endpoint at the same
+  playback position and paused state. An explicitly selected output device
+  falls back to the system default while missing and switches back once it is
+  available again.
+- Multichannel files are downmixed to stereo; DSD (DSF/DFF) is converted to
+  PCM by FFmpeg.
+- Effects order: ReplayGain → EQ → bass → widening → convolution →
+  compressor → volume. Convolution impulse responses are limited to 6 s.
+- Volume uses a perceptual (cubic) curve.
+
+8. Metadata editing
+-------------------
+- Separate editor window (right-click → Edit metadata, or Ctrl+E).
+- Only fields you actually change are written. Fields shown as ‹mixed› keep
+  each file's own value unless you type a new one.
+- Safe write: the file is copied next to the original, the copy is modified,
+  then it is verified (audio data byte-identical, untouched fields unchanged)
+  and atomically swapped in. If anything fails the original is untouched. As
+  requested, no backup copies are kept.
+- Tags Mothtune doesn't understand are preserved.
+- Editing the field that holds the UUID asks for confirmation.
+- Artwork: add/replace/remove by picture type, optional resize (max px) and
+  conversion (JPEG/PNG/WebP). MP4/M4A cannot store picture types (TagLib
+  limitation): a warning is shown.
+
+9. Lyrics
+---------
+- Only embedded lyrics are displayed. Synchronized (LRC) lyrics scroll and
+  highlight; click a line to jump there.
+- Online search uses LRCLIB (free, no account). Only artist/title/album/
+  duration are sent. Results are previewed. Nothing is written until you
+  press Apply (lyrics window, section 13.3) or Save (metadata editor), and
+  replacing existing lyrics asks first.
+
+10. Ratings
+-----------
+- 0–5 stars in Mothtune's database only (never written to files). Hiding
+  ratings in Settings keeps the data.
+
+11. Changes in this update
+--------------------------
+Tags / sorting
+- ";" separates values inside one tag ("A; B" = two artists) everywhere:
+  filtering ("artist is B" matches), "All tracks by …", top artists/genres in
+  Statistics. Not split: title, lyrics, comment, description, copyright and
+  encoder fields (free text). Files are not rewritten; existing libraries are
+  upgraded once at start-up (library format 2).
+- Folder order of tracks now folds accents and special letters exactly like
+  the folder tree ("Æxtra" = "aextra", "Ø" = "o", "ß" = "ss"), so "Æxtra" is
+  first both in the tree and in its parent's track list. The engine
+  (library.rs natural()) and the tree (src/lib/sortkey.ts) share one
+  algorithm, pinned by a test with identical expected keys.
+- Text search also matches without accents ("cafe" finds "Café").
+
+Views
+- One display mode (grid / hybrid / list) for every page, including the new
+  Playlists page; Ctrl+1/2/3. The per-page memory was dropped as requested
+  (the old library-page mode is kept on upgrade).
+- Hybrid shows several tracks per line: Settings → Views & layout → "Tracks
+  per line" (0 = as many as fit, with a minimum width).
+- Grid rows always use the full width: leftover space is spread between the
+  cards (or the cards grow — setting), no empty strip on one side.
+- Right-clicking a displayed value (artist, album artist, album, genre,
+  composer, label, year, format, custom tags) offers "All tracks by/with …",
+  which opens Search with that condition (one entry per ";" value).
+
+Menus
+- Submenus (sorting fields, rating, add to playlist…) were not clickable: they
+  were rendered inside their parent menu, whose blur/animation made them
+  mispositioned and clipped. Every menu level is now its own panel, with
+  keyboard navigation (arrows, Enter, Esc, ←/→ for submenus).
+
+Playlists
+- "Playlists" is an entry in the top part of the sidebar (drop tracks on it to
+  pick a playlist); the page lists them as grid/hybrid/list with filter,
+  sorting and drag-to-reorder (custom order).
+- Cover: own image (file or clipboard; stored resized to max 1200 px in
+  the data folder under playlist-covers) or a mosaic of four album covers.
+  Also: description, duplicate, play/shuffle/play next/queue from the menu.
+
+Folders
+- Double-click plays the folder (with the current shuffle mode: shuffle on =
+  random first track). Can be switched to "expand" in Settings.
+- Folder menu: play, shuffle play, play next, add to queue, add to playlist,
+  edit metadata, use copied image as cover, find missing lyrics, reset play
+  counts, expand/collapse all, rescan this folder, copy path, show in file
+  manager, stop monitoring (root folders).
+
+Covers / lyrics for many tracks
+- "Use copied image as cover": copied picture or a copied image file (Explorer,
+  Nautilus, Dolphin, a path/file:// URL) becomes the front cover of the
+  selected tracks/folder; other pictures are kept. Size/format in Settings.
+- "Find lyrics online" with several tracks: REPLACED in update 2 by the
+  lyrics review window (section 13.3); nothing is embedded blindly any more.
+
+Play counts on several computers
+- Export / import between computers. Explained in detail, with a worked
+  example, in section 14.
+- Reset play counts: all (Settings) or selected tracks/folders (menu). Plays,
+  manual edits and imports are removed (imports marked as undone); a copy of
+  the database is saved first as snapshots/before-reset-<time>.db (not
+  rotated away by the daily snapshots). "Recently played" is kept.
+
+Other
+- Spectrum visualizer (toggle, style bars/mirrored/curve, bands, strength,
+  places: playback bar, under the cover, sidebar). The engine analyses only
+  while one is visible and the window is shown.
+- Library health moved to Settings (badge on Settings shows the count).
+- New settings: interface zoom (Ctrl +/−/0), accent colour fallback, folder
+  counts, double-click action, confirmations, shortcuts overview.
+- Not verified by running the app: this update was type-checked, bundled and
+  engine-tested (cargo test on Linux with stubbed FFmpeg/TagLib), but the app
+  itself was not started, since the engine could not be built on this Windows
+  machine (no Rust/FFmpeg/TagLib toolchain).
+
+12. Not done yet / known limitations
+------------------------------------
+- Playback SPEED: the setting exists internally but no time-stretch DSP yet.
+- Media keys / MPRIS / Windows media overlay: on Linux Mothtune exports a
+  native MPRIS 2.2 service from the Electron main process (title, artists,
+  album, album artist, genre, track/disc number, cached cover art as a
+  file:// URL, play/pause/stop/next/previous, SetPosition/Seek with Seeked
+  signal, position, loop/shuffle/volume). Album tags that are UUIDs (track
+  identity) count as empty and are left out of the system metadata, as on
+  Android. Track tags and cover art are requested independently, so slow
+  artwork extraction never holds back title/artist metadata. The D-Bus object
+  is exported before taking the MPRIS name, so KDE/libkmpris players that are
+  already running pick up Mothtune when it starts; verified with a live
+  Mpris2Model before and during launch. On Windows/macOS the
+  Chromium Media Session bridge is used (same metadata plus album, data-URL
+  artwork and seek handlers); it was not verified on a real Windows/macOS
+  machine.
+- Formats verified with real test files: FLAC, ALAC, WAV, AIFF, WavPack, MP3,
+  AAC, Ogg Vorbis, Opus, WMA, hi-res FLAC. APE, Musepack, DSF and DFF go
+  through the same FFmpeg path but I had no encoder to make test files.
+- Windows: built on Linux with "npm run dist:win" (scripts/build-windows.sh,
+  cross-compiled with llvm-mingw, toolchain in ~/.cache/mothtune-winbuild).
+  Output: release/Mothtune-<version>-portable.exe (single file, no install;
+  settings/library data go to %APPDATA%\mothtune) and a .zip. The .exe is
+  unsigned, so Windows SmartScreen will warn on first start ("More info" →
+  "Run anyway"). Both Windows and Linux packages use the Mothtune icon
+  (build/icon.ico and build/icon.png); the Linux desktopName/StartupWMClass
+  association also links the window to the Mothtune icon. It has not been run on
+  a real Windows machine yet.
+- No exclusive/bit-perfect output mode.
+- Lyrics are not read from separate .lrc files (embedded-only, as specified).
+
+13. Changes in update 2
+-----------------------
+13.1 Queue: "Play" replaces, "Play next / Add to queue" add
+  There is now ONE queue (what the Queue page shows). Two kinds of actions:
+
+  A. Actions that THROW THE QUEUE AWAY and build a new one
+     (the old queue goes to Sessions → "Previous queue", so it can be restored)
+
+     On a folder, a playlist, or several selected tracks:
+       Double-click ........ all its tracks; order follows the current shuffle
+                             setting (shuffle on = completely shuffled).
+       Right-click → Play .. all its tracks in their original order; turns
+                             shuffle OFF if it was on.
+       Right-click → Shuffle play
+                             all its tracks shuffled; turns shuffle ON.
+       (The Play / Shuffle buttons at the top of a folder or playlist page do
+        the same as Play / Shuffle play.)
+
+     On one track:
+       Double-click / Enter / Right-click → Play
+                             a new queue with every track of the list you are
+                             looking at (the folder, playlist, search result…).
+                             The clicked track always plays first.
+                             Shuffle ON: the clicked track, then all the
+                               others in random order.
+                             Shuffle OFF: the list keeps its order and starts
+                               at the clicked track (the tracks above it are in
+                               the queue as "already played", so Previous
+                               still goes back through the folder).
+
+  B. Actions that KEEP the queue and insert into it
+     (same for one track, several tracks, a folder or a playlist)
+       Play next ........... right after the track that is playing now.
+       Add to queue ........ at the very end of the queue.
+     With shuffle ON, several inserted tracks are shuffled among themselves;
+     the rest of the queue is not reshuffled. Turning shuffle off later puts
+     everything back in its original order (inserted tracks included).
+
+  Decisions I made here:
+  - Several selected tracks + double-click: the first click of a double-click
+    would normally reduce the selection to one track, so Mothtune remembers
+    the selection from before the click: double-clicking one of the selected
+    tracks plays the selection; double-clicking an unselected track plays the
+    whole list (rule for one track).
+  - Playlists page: a single click opens a playlist, a double-click plays it
+    (rule A). Opening waits ~¼ s so that a double-click does not leave the
+    page first. Enter also opens it, Space plays it.
+  - "When the queue ends: continue source / repeat source" was removed: a
+    queue is now always the complete list, so there is nothing to continue
+    with. When the queue is finished, playback stops (unless Repeat queue).
+  - Queue page: "Clear queue" and Sessions work as before.
+
+13.2 Playlists: bug fixes and styling
+  - Opening, playing or counting a normal playlist failed with an SQL error
+    (the playlist join was written after the counts/ratings joins). Because
+    of that, playlist pages stayed empty, Play did nothing, and the cover
+    mosaics showed the placeholder icon. Fixed in the engine (query.rs), with
+    a regression test.
+  - Sidebar: the "Playlists" entry lost all its styling (icon squashed to the
+    left, no hover/active state) because its own class name was overwritten.
+    Fixed.
+  - Playlists page restyled to match the track views: grid covers fill the
+    card exactly like album covers (they used to stick out of the card and
+    of the selection highlight), hybrid rows show track count + description
+    like track rows, the list has a header line like the track list, and in
+    a narrow window the Type/Created columns are hidden instead of squeezing
+    the name column to nothing.
+
+13.3 Lyrics for several tracks: review window
+  - Why it "did not work": the old background job did run, but it only
+    reported a short toast at the end, accepted only matches whose length was
+    within 8 s, and only searched with the exact artist + title. Many tracks
+    therefore ended as "not found" with no way to see why or to fix it.
+  - Now "Find lyrics online…" (one track, several tracks, a folder, a
+    playlist, or the ••• menu of a page) opens a separate window:
+      left:  the tracks, each with a tick box ("apply") and a status:
+             Synced / Plain (found), Check (only matches of a different
+             length), Not found, Has lyrics, Applied.
+      right: for the selected track, the list of matches from LRCLIB (title,
+             artist, album, length and how far it is from yours, synced /
+             plain), and below it the lyrics that will be written, in an
+             editable text box. Synced/Plain switch, Revert, and "Current
+             embedded lyrics" to compare. You can change artist/title and
+             "Search again".
+      bottom: "Also search tracks that already have lyrics", Stop / Continue
+             searching, Apply to N tracks.
+  - Search per track: LRCLIB exact lookup → artist+title search → free-text
+    search "artist title" → search with the title cleaned of "(Remastered
+    2011)", "[Live]", "- 2011 Remaster" etc. It stops as soon as a match with
+    lyrics and a fitting length (±8 s) is found. 3 tracks are searched at the
+    same time.
+  - Ticked automatically: only good matches (length fits). "Check" matches
+    are shown but NOT ticked: you look at them first. Typing in the text box
+    ticks the track.
+  - Tracks that already have lyrics are listed but not searched (setting in
+    Settings → Lyrics & covers, or the checkbox in the window). Applying over
+    existing lyrics asks for confirmation.
+  - Nothing is written until Apply. Writing uses the same safe write as the
+    metadata editor (temporary copy, verified, swapped in).
+  - Only the first artist of "A; B" is sent.
+
+13.4 "Use copied image as cover": fixed (kept, not removed)
+  - Cause: Electron 45 (the version in package.json) removed the old
+    synchronous clipboard functions (readImage, readBuffer). Mothtune still
+    called them, the call threw an error, and the action silently did
+    nothing. The same broke "Cover image → Use copied image" for playlists.
+  - Rewritten for the new clipboard API: a copied picture (browser, image
+    viewer, screenshot) or a copied image file (Explorer: FileNameW/CF_HDROP,
+    Nautilus/Dolphin: uri-list / gnome-copied-files, or a path / file:// URL
+    copied as text). Errors now show a message instead of doing nothing.
+  - The new front cover is now stored as the FIRST picture in the file.
+    Before, it was appended after the old pictures, and players that ignore
+    picture types (and MP4/M4A files, which cannot store types) kept showing
+    the old first picture.
+  - Tested on Linux: copied picture, copied file, plain text (correctly
+    reported as "no image"), two tracks updated and the grid refreshed.
+    Explorer's clipboard formats could not be tested here (no Windows).
+
+13.5 Verified this time
+  - Engine: cargo test, 29 tests pass (new: queue replace/append/shuffle,
+    playlist query, title cleaning).
+  - The app was actually started on Linux (with a test library, sound muted)
+    and driven by simulated clicks: every queue rule of 13.1, the lyrics
+    window against the real LRCLIB service (found / check / not found /
+    apply), clipboard covers, and screenshots of the playlist views.
+  - The Windows .exe was NOT rebuilt or tested in this update.
+
+14. Syncing play counts between computers (export / import)
+-----------------------------------------------------------
+What it is for
+  You listen on two (or more) installations of Mothtune, for example a
+  Windows PC and a Linux laptop, each with its own copy of the same music.
+  Each one counts its own plays. Export / import lets each computer also
+  show the plays of the other, so both end up with the combined statistics,
+  without any play being counted twice.
+
+Where
+  Statistics → Export / Import (also Settings → Play counts & sync).
+
+What the export file contains
+  A JSON file, e.g. playcounts-Windows-PC-2026-12-19.json:
+
+    {
+      "format": "mothtune-playcounts", "version": 1,
+      "source": "Windows PC",          <- name of the exporting computer
+      "scope": "local",                <- local = only plays counted there
+      "records": [
+        { "uuid": "3f2a…-…", "path": "Pink Floyd/Time.flac",
+          "artist": "Pink Floyd", "title": "Time",
+          "month": "2026-11", "plays": 12 },
+        …one record per track per month…
+      ]
+    }
+
+  Numbers are MONTHLY TOTALS (all plays of that track in that month on that
+  computer), not individual plays. That is why imported plays appear in the
+  monthly charts but not in the hour-of-day heatmap.
+
+How a record finds the track on the other computer
+  1. By UUID (the tag chosen under Settings → Track identity), if the track
+     has one. This works even if the file was renamed or moved.
+  2. Otherwise by its path INSIDE the monitored music folder, with "/" as
+     separator and ignoring upper/lower case. Example:
+       Windows: music folder D:\Music,          file D:\Music\Pink Floyd\Time.flac
+       Linux:   music folder /home/you/Music,   file /home/you/Music/Pink Floyd/Time.flac
+       both export/match as  "Pink Floyd/Time.flac"
+     So for tracks WITHOUT UUID the folder structure below the music folder
+     must be the same on both computers. (If on one computer you monitor
+     D:\ and on the other /home/you/Music, the paths differ by "Music/" and
+     won't match; tracks with UUID still match.)
+  The import review lists what matched by UUID, what matched by path and
+  what did not match (skipped by default).
+
+"Only plays counted here" (default) vs "Everything"
+  - Only plays counted here: plays counted by this computer + your manual
+    edits. Plays that came IN through an import are left out. This is what
+    makes syncing safe: the Windows PC never sends back the Linux plays it
+    received, so they can't be counted twice.
+  - Everything: includes imported plays too. Use it only to MOVE your
+    statistics to a fresh installation (one-way), never for back-and-forth
+    syncing.
+
+"Monthly totals" vs "Add as new plays" (chosen when importing)
+  - Monthly totals (preselected for Mothtune exports): for each track and
+    month, the number in the file REPLACES what was imported earlier from
+    the same source name. Re-importing a newer export therefore updates the
+    numbers instead of adding them again.
+  - Add as new plays: numbers are added on top. Only for files that contain
+    "plays since the last export" (some other apps export like that).
+  Plays counted by Mothtune itself are never changed by an import.
+  Every import is listed under Statistics → Imports and can be undone.
+
+Worked example
+  Track "Time" (has a UUID). Computers: "Windows PC" and "Laptop".
+
+  November: you play it 10× on Windows PC, 4× on Laptop.
+    Windows PC shows 10, Laptop shows 4.
+
+  1 Dec, on Windows PC: Export (only plays counted here, source "Windows PC")
+     → file says: Time, 2026-11, 10.
+     On Laptop: Import that file, Monthly totals.
+     → Laptop: 4 own + 10 from "Windows PC" = 14 for November.
+
+  1 Dec, on Laptop: Export (only plays counted here, source "Laptop")
+     → file says: Time, 2026-11, 4   (the 10 imported plays are NOT in it)
+     On Windows PC: Import, Monthly totals.
+     → Windows PC: 10 own + 4 from "Laptop" = 14. Both computers agree.
+
+  December: 3 more plays on Windows PC, 2 more on Laptop.
+    Windows PC: Nov 14, Dec 3.    Laptop: Nov 14, Dec 2.
+
+  1 Jan, export from Windows PC again → file: Nov 10, Dec 3.
+     Import on Laptop (Monthly totals):
+       Nov: the file says 10, Laptop already holds 10 from "Windows PC"
+            → nothing changes (no double count).
+       Dec: 3 replaces nothing → Laptop Dec = 2 own + 3 = 5.
+  And the same the other way round → Windows PC Dec = 3 own + 2 = 5.
+
+  What would go wrong otherwise:
+  - Importing the January file with "Add as new plays": November would
+    become 4 + 10 + 10 = 24 on the Laptop (counted twice). Undo the import
+    in Statistics → Imports and import again with Monthly totals.
+  - Exporting with "Everything" on the Laptop: the file would contain the 10
+    Windows plays as Laptop plays, and the Windows PC would show 10 + 14.
+  - Changing the computer name between exports ("Windows PC" one time,
+    "DESKTOP-1234" the next): Mothtune treats them as two different sources
+    and adds both. Keep the name (it is remembered after the first export).
+
+  Tips
+  - Export/import whenever you like; it does not need to be regular. Each
+    newer export simply supersedes the previous one from the same computer.
+  - Importing the exact same file twice is detected and asks first.
+  - More than two computers: every computer imports every other computer's
+    latest export, each under its own source name.
+
+
+15. Update 3 (2026-12-19): sessions, shuffle/repeat hover
+--------------------------------------------------------
+
+15.1 Sessions: one automatic "Latest session" slot
+  - Starting a new queue (Play / double-click, Restore, Clear queue) still
+    keeps the queue being replaced, but only in ONE automatic slot, the
+    "Latest session". The next new queue overwrites it. Older versions kept
+    the last 30; on first start of this version all automatic entries except
+    the newest are removed (saved sessions are never touched).
+  - Sessions saved with "Save as session" are permanent until you delete
+    them. The Latest session is shown first, labelled, with a separator.
+  - Assumption: the slot holds the queue that was REPLACED (the current
+    queue is already on screen), so you can always go back one queue.
+  - Added: a save button on the Latest session ("Keep this session
+    permanently") turns it into a named saved session.
+  - Restoring the Latest session swaps: the current queue becomes the new
+    Latest session, so you can switch back and forth.
+
+15.2 Shuffle / Repeat hover
+  - Hovering these two buttons now only lights the background; the icon
+    keeps its colour (accent = on, grey = off). Other icon buttons still
+    turn white on hover as before.
+
+16. Update 4 (2026-12-22): transparent window and blur behind
+------------------------------------------------------------
+
+16.1 Appearance settings
+  - Settings -> Appearance -> Background now has:
+    * Album art background (on/off). Off hides the blurred cover art; the
+      plain dark gradient stays.
+    * Transparent window (on/off). Replaces the album art background with
+      the desktop behind the window.
+    * Background opacity (0-100%): darkness of the tint over the desktop.
+    * Blur behind window (on/off) and Blur strength (0-80 px).
+  - All of these are saved with the other UI settings. "Reset appearance"
+    restores the defaults (album art on, transparency/blur off).
+  - Blur strength controls the CSS blur of menus, popovers, modals and
+    glass panels inside the window. The actual blur of the desktop behind
+    the window is done by the compositor; KWin has only a global blur
+    radius (Better Blur DX effect), so Mothtune does not change it. On
+    Windows/macOS the toggle uses the native acrylic / under-window effect.
+
+16.2 Linux / KDE Wayland note
+  - Chromium/Electron has no Wayland protocol for blurring the desktop
+    behind a window, and CSS backdrop-filter cannot sample desktop pixels.
+  - On KDE Plasma Wayland, real blur-behind works through XWayland: the app
+    restarts itself with --ozone-platform=x11 and sets
+    _KDE_NET_WM_BLUR_BEHIND_REGION on each window (updated on resize and
+    maximize, removed when blur or transparency is turned off).
+  - The startup decision needs a small mirror of the appearance prefs in
+    userData/appearance.json, because the engine UI settings are not read
+    until after Electron has chosen its display backend. The engine stays
+    the source of truth; the mirror is rewritten on boot and on change.
+  - If the session has no X11 display (no DISPLAY), settings shows that
+    blur-behind is unavailable; transparency itself still works natively.
+  - The "Restart now" button waits briefly so the latest settings reach the
+    engine before relaunching. Turning blur off later keeps the current
+    XWayland session until the next normal restart, which goes back to
+    native Wayland.
+
+17. Update 5 (2026-12-23): storage & cache
+------------------------------------------
+
+17.1 Storage & cache settings page
+  - Settings -> Storage & cache shows how much space Mothtune uses: artwork
+    cache (full covers, thumbnails, backdrops, metadata/markers), the library
+    database with its WAL/SHM files, playlist covers, database snapshots and
+    Chromium browser caches, plus the combined total.
+  - "Clear artwork cache" deletes the generated files in cache/art/. They are
+    rebuilt from the music files when needed. Music files, library.db,
+    ratings, play history and playlists are never touched.
+  - "Clear browser caches" is handled by Electron, not the engine: it clears
+    Chromium's HTTP/code caches through the session and removes the known
+    cache folders (Cache, Code Cache, GPUCache, GPUPersistentCache,
+    GrShaderCache, ShaderCache, DawnCache, DawnGraphiteCache, DawnWebGPUCache)
+    inside Electron's userData folder. On Windows userData and engine data are
+    the same %APPDATA%\Mothtune folder, so Cache/art is explicitly excluded;
+    only the engine may touch artwork. Files still in use at runtime are
+    retried once on the next start (a .clear-browser-caches marker sits in
+    userData only while that retry is pending).
+  - Snapshots can be deleted one by one with confirmation. "Keep latest 3
+    daily" removes older automatic library-YYYY-MM-DD.db copies; named safety
+    copies (before-reset-...) are never pruned.
+  - The settings page shows the engine data folder path and can open it with
+    the system file manager. The database itself cannot be deleted from this
+    page.
+
+17.2 Smaller full-cover cache
+  - New full-cover cache entries are JPEG images resized to at most 1024 px on
+    the longest side, stored as <key>.full.jpg instead of the original
+    embedded picture bytes in <key>.full. Thumbnails and blurred backdrops are
+    still generated separately in the same pass.
+  - Legacy <key>.full files from earlier versions are treated as old cache and
+    removed automatically when the engine starts. Until that happens they are
+    listed separately on the Storage page. Deleting them does not affect
+    music files or embedded artwork; the sidebar cover is rebuilt from the
+    original picture on demand.
+  - The Storage page counts legacy .full files separately and the artwork
+    cleanup includes them.
+
+18. Update 6 (2026-12-24): playlists by UUID, playlist sync
+------------------------------------------------------------
+
+18.1 What a playlist stores
+  - Entries store the track's UUID (the tag chosen in Settings -> Track
+    identity), not a path. Moving, renaming or converting a file keeps it in
+    its playlists as long as the tag is kept. A file without UUID is stored by
+    its library entry: moves and renames work, a conversion cannot be followed.
+  - A track that is not in this library stays in the playlist, hidden, at its
+    position. The playlist page shows "N not in this library" (click: see or
+    remove them). It appears by itself when the file arrives. The same goes
+    for missing files you "forget" in Library health.
+  - Editing the UUID tag inside Mothtune, or choosing another UUID tag, keeps
+    playlists intact.
+  - Libraries of earlier versions are upgraded on first start. Because older
+    versions cannot read the new format, a copy is saved first:
+    snapshots/before-playlist-upgrade.db.
+
+18.2 Export / import (Statistics -> Import / Export, same file as play counts)
+  - The file also holds all playlists: entries, order, name, description,
+    cover, smart rules. Files from older versions still import.
+  - "Sync" (default): the newer version of each playlist wins; deletions
+    travel too. If a playlist was edited on both computers since the last
+    exchange, the older version is saved as "<name> (other version)".
+  - "Use the file's version": restore a backup, even over newer or deleted
+    playlists. "Don't import": play counts only.
+  - Matching: UUID, then the path inside the music folder. Same path but a
+    different UUID counts as the same track unless the titles differ.
+  - Undo import also reverts the playlists, except ones edited since.
+  - Play counts of tracks not here yet are now imported by default for
+    Mothtune exports; they attach when the file appears.
+  - Smart playlist rules on folder paths only match where the paths are equal.
+  - Ratings are not part of the file.
+
+18.3 Fixed on the way
+  - The Linux build failed to link (build.rs) and the Windows package could
+    not be cross-built on Linux (usocket, a Linux-only module of dbus-next).
+  - Manual and imported play counts of a file without UUID were lost when the
+    file got a UUID; they now follow it.
+  - M3U export on Linux no longer changes backslashes in file names.
+
+18.4 How it was tested
+  - Engine tests on Linux and as Windows .exe under Wine (GE-Proton).
+  - Full exchange Linux <-> Windows engine in both directions with real files.
+  - The app's interface on Linux, with the Linux and with the Windows engine.
+  - NOT tested: the Windows app window on a real Windows PC (Electron 45 does
+    not open any window in this Wine). Worth a look there: window effects,
+    "Show in folder", save dialogs, headphone switching.
+
+19. Cloud sync (2026-12-24)
+---------------------------
+19.1 How it works (Settings -> Play counts & sync -> Cloud sync)
+  - Each device writes only its own file in a hidden Google Drive folder that
+    belongs to Mothtune, and reads the files of the others. The order in which
+    devices sync does not matter, and nobody overwrites anybody.
+  - It runs 20 s after start, every 10 minutes while Mothtune runs, and with
+    "Sync now". Everybody signs in to their own Google account.
+  - Synced: play counts (monthly totals), automatic plays per day (for the
+    daily charts, active days, streaks and busiest day), ratings, playlists.
+    Not synced: settings, Recap appearance options, queue and sessions, the
+    order of the playlist list, hour-of-day/weekday habits, and counts
+    imported by hand from CSV files or other apps.
+  - The sign-in is stored in google-token.json in the data folder, readable
+    only by you, and never in the database or its snapshots.
+19.2 Rules
+  - A device has a permanent id; renaming it changes nothing. Numbers of the
+    same device that were imported by hand before are taken over.
+  - Resetting play counts resets them on every device. Until a device has seen
+    the reset, its numbers for those tracks are left out.
+  - Ratings: the latest change wins. Ratings from before this version have no
+    time; between two of those the higher one wins.
+  - Playlists: the newer version wins; if two devices edited the same playlist
+    independently, the other version is kept as "<name> (other version)".
+  - A database copied to another computer (or an old snapshot put back) is
+    noticed and becomes a new device, so its plays are not counted twice.
+  - Safety copies: before the first sync and before such a change of identity.
+19.3 Google registration (once, for everybody)
+  - Google Cloud console: new project, enable the Google Drive API, set up the
+    OAuth consent screen (External), add the scope .../auth/drive.appdata,
+    publish it to production (in "Testing" sign-ins end after 7 days), create an
+    OAuth client of type "Desktop app" and download its JSON file.
+  - Choose that file in Settings, or build it in by setting MOTHTUNE_GOOGLE_ID
+    and MOTHTUNE_GOOGLE_SECRET when compiling the engine.
+19.4 How it was tested
+  - Engine tests with three simulated devices and a stand-in for Google, and
+    three real engines exchanging files through a folder.
+  - NOT tested yet: the real Google servers, and Windows.
+
+20. Android app (android/)
+--------------------------
+20.1 What it is
+  - The same engine as on the desktop (JNI, engine/src/android.rs) with AAudio
+    output and a small Kotlin/Compose interface. Android 11 or newer, 32 and 64 bit.
+  - (Version 0.2; for 0.3 see section 21.) Tabs: Queue, Folders, Artists,
+    Playlists, Stats. No album view. Left to the
+    desktop: tag editor, online lyrics, smart playlist editor, visualizer, themes.
+  - Tapping a track replaces the queue with its list; the old queue is kept under
+    "Saved queues". Play on a finished queue starts it again.
+  - Wired headset button: 1x play/pause, 2x next, 3x previous.
+20.2 Limits
+  - Folders with a .nomedia file and formats Android does not know are only
+    visible with "Allow all files" in the settings.
+  - In a playlist with entries that are not on the phone, tracks can be added but
+    not moved or removed there.
+  - Google sign-in uses the same "Desktop app" client file as the computers.
+20.3 How it was tested
+  - Android 15 emulator (720x1640, 3 GB, SD card, the 64-bit ARM build): scanning
+    1500 tracks, screen off, forced deep sleep, calls, headset buttons, and the
+    sign-in up to Google refusing a made-up client.
+  - NOT tested: a real phone, the 32-bit build, a real Google account.
+
+21. Android app 0.3 (2026-12-25)
+--------------------------------
+21.1 What changed
+  - Panels: Queue, Now playing, Folders, Playlists, Search, Stats, Settings.
+    The Artists tab is gone; artists, albums, genres, years and composers are
+    under Search -> Browse, and "Go to artist / album" in the menus leads there.
+  - Queue: handles on the left. The old drag code worked on an outdated copy of
+    the list as soon as the queue had changed; it was rewritten (TrackList.kt).
+  - Tags: every place (lists, queue, player, mini player, widget) has its own
+    choice and order. Album tags that are UUIDs count as empty.
+  - Ratings switched off: hidden everywhere, but kept in the database and in sync.
+  - Interface settings are in the app's own preferences, not in the database:
+    they are not synced. "Reset the interface" only clears those.
+  - Sleep timer: a time or a number of tracks. It is lost if the app is closed.
+  - Lyrics found with "Search online" (LRCLIB) are shown until the app closes and
+    are not written into the file. Artist and title are sent only on that tap.
+  - Smart playlists can be made from a search; editing their rules is still
+    left to the desktop.
+21.2 Engine
+  - tracks.brief returns more tags; new: queue.setOrder and player.fade.
+21.3 How it was tested
+  - Engine tests. The release build on the Android 15 emulator, installed over
+    0.2 with its data: dragging, search and filters, sorting, menus, ratings
+    off, hidden panels, stats, recap, lyrics, widget, sleep timer.
+  - NOT tested: a real phone, the 32-bit build, Android 11 to 14 (the widget
+    picks its size differently before Android 12), Bluetooth, real sound output,
+    Google Drive sync, sending music files or M3U files to another app.

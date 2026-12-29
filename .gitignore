@@ -1,0 +1,20 @@
+# build output and downloads
+node_modules/
+dist/
+release/
+target/
+build/win-engine/
+__pycache__/
+*.log
+
+# personal: never upload
+/Old playcounts/
+google-client.json
+google-token.json
+client_secret*.json
+*.keystore
+*.jks
+*.db
+*.db-shm
+*.db-wal
+.env*
